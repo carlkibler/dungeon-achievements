@@ -11,7 +11,7 @@ Serverless web app that generates amusing fake achievements in the style of the 
 **Cloudflare Pages + OpenRouter:**
 - **`public/index.html`** — Single-page frontend (vanilla HTML/CSS/JS, no build step)
 - **`functions/generate.ts`** — Cloudflare Pages Function handling POST `/generate`
-- **OpenRouter** — AI provider; model switchable via `OPENROUTER_MODEL` env var (default: `anthropic/claude-3-5-haiku`)
+- **OpenRouter** — AI provider; model switchable via `OPENROUTER_MODEL` env var (default: `anthropic/claude-haiku-4.5`)
 
 **Key Design Decisions:**
 - No database — achievements stored in browser LocalStorage
@@ -85,7 +85,7 @@ Makefile                # Dev shortcuts
 Requires a `.dev.vars` file (copy from `.dev.vars.example`):
 ```
 OPENROUTER_API_KEY=sk-or-...
-OPENROUTER_MODEL=anthropic/claude-3-5-haiku
+OPENROUTER_MODEL=anthropic/claude-haiku-4.5
 ```
 
 ## Deployment
@@ -93,5 +93,3 @@ OPENROUTER_MODEL=anthropic/claude-3-5-haiku
 Hosted at https://achievements.carlkibler.com (CF Pages: https://dungeon-achievements.pages.dev)
 
 Secrets stored in Cloudflare Pages dashboard (not in wrangler.toml).
-
-

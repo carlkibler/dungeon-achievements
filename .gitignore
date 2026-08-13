@@ -37,3 +37,13 @@ temp/
 # Dependency age cache (stable publish dates, per-machine)
 .deps-age-cache.json
 
+
+# Wrangler local state / build cache
+.wrangler/
+
+# Agent scratch — machine-specific paths, QA captures, tool logs
+.codex/
+.playwright-mcp/
+.claude/settings.*.bak
+/*.png
+.claude/.cozempic-init.lock
