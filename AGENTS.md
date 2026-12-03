@@ -79,8 +79,20 @@ Serverless web app that generates amusing fake achievements in the style of the 
   word ranges alone were ignored; sentence counts alone were obeyed while sentences grew to 25 words
   (median 54, max 105); the register line ("short is the house style, long is the exception you earn
   once per set") moves the whole distribution; and the mechanical no-comma rule is what actually
-  produces a pithy card. Whatever dimension you leave unnamed is the one that inflates. Current
-  baseline: median 35, p75 41, max 57, 12/16 sets with a comma-free card under 15 words.
+  produces a pithy card. Whatever dimension you leave unnamed is the one that inflates.
+- **That brevity pass overcorrected, and the fix is the `OUTBURST SET` shapes.** By 2026-12 every set
+  was three ~30-word cards of identical polish: the 45-word ceiling made the AI's signature rants and
+  obscure-history side trips impossible. Three of ten `FORM_PROFILES` now license one long card
+  (60-150 words). Haiku 5.5 ignores loose "one card of N words" phrasing and pulls every card to the
+  same middle length; only an ordered plan ("First card: … Second card: …") with a stated minimum
+  produced real long cards. It also narrates the plan ("The tangent:") unless told not to.
+- **The AI speaks as "I".** The example line "The System watched all of it." had turned every card
+  into third-person "The System notes…" (0/16 sets in first person). `make style` now fails on that.
+  Quoted example phrases in the prompt get parroted verbatim, so the VOICE block describes traits
+  instead of quoting them.
+- Baseline 2026-12-03, Haiku 5.5: median ~30, max ~110, long card in ~8/16 sets, first person 16/16.
+  The comma-free short card is the open problem: ~6/16 against the 50% threshold (HEAD before the
+  outburst work: 3/16, so the Haiku 4.5 → 5.5 switch broke it, not the voice change).
 - **The model drops the `reward` key on very short cards**, which used to silently serve a two-card
   set — `filterAchievements` discarded the card. It now tolerates a missing reward and the frontend
   omits the empty paragraph rather than reading "Reward:" to a screen reader with nothing after it.

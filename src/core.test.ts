@@ -341,7 +341,9 @@ describe('achievement prompt', () => {
     it('keeps mood, snark, and form as independent variation axes', () => {
         expect(MOODS).toHaveLength(7);
         expect(SNARK_LEVELS).toHaveLength(5);
-        expect(FORM_PROFILES).toHaveLength(8);
+        expect(FORM_PROFILES).toHaveLength(10);
+        // Long cards stay occasional: a minority of shapes license one, never all.
+        expect(FORM_PROFILES.filter(profile => profile.startsWith('OUTBURST SET'))).toHaveLength(3);
         expect(FORM_PROFILES.filter(profile => profile.startsWith('one Q&A'))).toHaveLength(1);
         expect(MOODS.some(mood => mood.includes('tender'))).toBe(false);
     });

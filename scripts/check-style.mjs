@@ -32,7 +32,9 @@ const ACTIVITIES = [
 // anything. Tighten them only after several clean runs, never off a single lucky one.
 const THRESHOLDS = {
     medianWords: 45,        // half the descriptions should be shorter than this
-    maxWords: 70,           // nothing should run past this in a sample
+    maxWords: 180,          // a licensed long card tops out near 150; past this is a runaway
+    longSetRatio: 0.15,     // share of sets with a show-stopper card (>= 45 words); shapes give ~30%
+    firstPersonRatio: 0.5,  // share of sets where the AI says "I"; was 0% before 2026-12
     pithySetRatio: 0.5,     // share of sets with a comma-free description of <=15 words (seen 50-81%)
     malformedRatio: 0.1,    // share of responses that do not yield three usable achievements
 };
@@ -87,7 +89,12 @@ await Promise.all(Array.from({ length: 6 }, async () => {
 const lengths = sets.flatMap(s => s.achievements.map(a => words(a.description))).sort((a, b) => a - b);
 const at = p => lengths[Math.floor(lengths.length * p)];
 const pithy = sets.filter(s => s.achievements.some(a => !a.description.includes(',') && words(a.description) <= 15));
-const leaks = sets.flatMap(s => s.achievements).filter(a => /short card|set shape|comma-free/i.test(a.title));
+const long = sets.filter(s => s.achievements.some(a => words(a.description) >= 45));
+// The AI is a character, not a logging service. Without this the voice drifted to "The System notes…"
+// on every card and nothing flagged it.
+const firstPerson = sets.filter(s => s.achievements.some(a => /\b(I|I'm|I've|I'd|my|me)\b/.test(a.description)));
+const leaks = sets.flatMap(s => s.achievements).filter(a =>
+    /short card|set shape|comma-free|outburst/i.test(a.title) || /no comma|comma-free|set shape|outburst set|(first|second|third) card|the tangent:/i.test(a.description));
 
 for (const set of sets) {
     const counts = set.achievements.map(a => String(words(a.description)).padStart(3)).join(' ');
@@ -100,6 +107,10 @@ const results = [
     ['longest description', lengths.at(-1), `<= ${THRESHOLDS.maxWords} words`, lengths.at(-1) <= THRESHOLDS.maxWords],
     ['sets with a pithy card', `${pithy.length}/${sets.length}`, `>= ${Math.round(THRESHOLDS.pithySetRatio * 100)}%`,
         pithy.length / sets.length >= THRESHOLDS.pithySetRatio],
+    ['sets with a long card', `${long.length}/${sets.length}`, `>= ${Math.round(THRESHOLDS.longSetRatio * 100)}%`,
+        long.length / sets.length >= THRESHOLDS.longSetRatio],
+    ['sets in first person', `${firstPerson.length}/${sets.length}`, `>= ${Math.round(THRESHOLDS.firstPersonRatio * 100)}%`,
+        firstPerson.length / sets.length >= THRESHOLDS.firstPersonRatio],
     ['malformed responses', `${malformed}/${SAMPLES}`, `<= ${Math.round(THRESHOLDS.malformedRatio * 100)}%`,
         malformed / SAMPLES <= THRESHOLDS.malformedRatio],
     ['prompt-machinery titles', leaks.length, '0', leaks.length === 0],
