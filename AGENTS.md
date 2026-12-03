@@ -26,7 +26,12 @@ Serverless web app that generates amusing fake achievements in the style of the 
 - **`degraded: true` means you are not getting primary-model output** — either Workers AI served the request after OpenRouter failed, or all providers failed and these are the canned `FALLBACK_ACHIEVEMENTS`. This is the monitoring hook; watch it.
 - **`refused: true` means the model declined the activity**, not that anything broke. It never sets `degraded` — conflating the two is what made a nasty input look like an outage.
 - `notice` is a string or `null` — the disclaimer to show above the cards. See the refusal gotchas below.
-- `OPTIONS /generate` — CORS preflight (`Access-Control-Allow-Origin: *`).
+- **Same-origin only.** A `POST /generate` whose `Origin` header is not the site's own origin gets
+  `403` before any model call, so other websites cannot spend the budget from their visitors'
+  browsers. There are no CORS headers and no `OPTIONS` handler. Requests without `Origin` (curl,
+  servers) are not affected; the OpenRouter key's monthly limit is what caps those.
+- `activity` is capped at 500 chars; `recentTitles` (12) and `recentSnippets` (6) are cut to 120 chars
+  each and ignored unless they are lists of strings (`cleanHistory` in `src/core.ts`).
 - OpenRouter call uses the `openai` SDK pointed at `https://openrouter.ai/api/v1`; sends `HTTP-Referer` + `X-Title` headers; `temperature: 0.9`, `max_tokens: 2000`.
 
 **Frontend state:**

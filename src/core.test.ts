@@ -346,3 +346,21 @@ describe('achievement prompt', () => {
         expect(MOODS.some(mood => mood.includes('tender'))).toBe(false);
     });
 });
+
+// The 500-character activity cap means nothing if the history lists ride along unbounded.
+describe('recent-history lists cannot inflate the prompt', () => {
+    const baseline = buildPrompt('washed the dishes', 'default', [], []).prompt.length;
+
+    it('caps each entry and the number of entries', () => {
+        const huge = 'x'.repeat(100_000);
+        const { prompt } = buildPrompt('washed the dishes', 'default', Array(500).fill(huge), Array(500).fill(huge));
+        expect(prompt.length).toBeLessThan(baseline + 4_000);
+    });
+
+    it('ignores anything that is not a list of strings', () => {
+        for (const junk of ['a string', 42, null, { length: 3 }, [1, { a: 1 }, null]]) {
+            expect(() => buildPrompt('washed the dishes', 'default', junk, junk)).not.toThrow();
+        }
+        expect(buildPrompt('washed the dishes', 'default', 'a string', 42).prompt).not.toContain('ALREADY USED');
+    });
+});

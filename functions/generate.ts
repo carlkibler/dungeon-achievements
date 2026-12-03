@@ -172,10 +172,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const t0 = Date.now();
     const source = requestSource(request);
 
-    const corsHeaders = {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'Content-Type',
-    };
+    // Same-origin only. Browsers always send Origin on a POST, so a foreign one is another website
+    // trying to spend this site's model budget; refuse it before any work. No Origin means curl or a
+    // server, which CORS never governed anyway. The page itself needs no CORS headers at all.
+    const origin = request.headers.get('Origin');
+    if (origin && origin !== new URL(request.url).origin) {
+        return Response.json({ error: 'Cross-origin requests are not allowed' }, { status: 403 });
+    }
 
     const country = (request as Request & { cf?: { country?: string } }).cf?.country ?? 'unknown';
 
@@ -183,14 +186,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         const body = await request.json() as GenerateRequest;
 
         if (!body.activity?.trim()) {
-            return Response.json({ error: 'Activity is required' }, { status: 400, headers: corsHeaders });
+            return Response.json({ error: 'Activity is required' }, { status: 400 });
         }
 
         const MAX_ACTIVITY = 500;
         if (body.activity.length > MAX_ACTIVITY) {
             return Response.json(
                 { error: `Activity too long (max ${MAX_ACTIVITY} characters)` },
-                { status: 400, headers: corsHeaders },
+                { status: 400 },
             );
         }
 
@@ -269,8 +272,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
                 refused: outcome === 'refused' || outcome === 'crisis',
                 notice,
                 timestamp: new Date().toISOString(),
-            },
-            { headers: corsHeaders }
+            }
         );
 
     } catch (error) {
@@ -281,19 +283,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
             durationMs: Date.now() - t0, activityLength: 0, achievementsCount: 0,
         });
         return Response.json(
-            { achievements: FALLBACK_ACHIEVEMENTS, mood: FALLBACK_MOOD, framing: '', degraded: true, refused: false, notice: null, timestamp: new Date().toISOString() },
-            { headers: corsHeaders }
+            { achievements: FALLBACK_ACHIEVEMENTS, mood: FALLBACK_MOOD, framing: '', degraded: true, refused: false, notice: null, timestamp: new Date().toISOString() }
         );
     }
 };
 
-export const onRequestOptions: PagesFunction = async () => {
-    return new Response(null, {
-        status: 204,
-        headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'POST, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type',
-        },
-    });
-};

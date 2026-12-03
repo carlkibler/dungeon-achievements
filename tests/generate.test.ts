@@ -12,13 +12,16 @@ const payload = {
     achievements: [1, 2, 3].map(n => ({ title: `Card ${n}`, description: `Fresh joke ${n}`, reward: 'Clean socks' })),
 };
 
-async function generate(result: unknown, key?: string, source?: string, activity = 'folding laundry') {
+async function generate(result: unknown, key?: string, source?: string, activity = 'folding laundry', origin?: string) {
     const run = vi.fn().mockResolvedValue(result);
     const writeDataPoint = vi.fn();
+    const headers: Record<string, string> = {};
+    if (source) headers['X-DA-Request-Source'] = source;
+    if (origin) headers.Origin = origin;
     const response = await onRequestPost({
         request: new Request('https://example.com/generate', {
             method: 'POST',
-            headers: source ? { 'X-DA-Request-Source': source } : {},
+            headers,
             body: JSON.stringify({ activity }),
         }),
         env: { AI: { run }, ANALYTICS: { writeDataPoint }, OPENROUTER_API_KEY: key },
@@ -27,6 +30,22 @@ async function generate(result: unknown, key?: string, source?: string, activity
 }
 
 afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); });
+
+// Other websites must not be able to use /generate as a free backend from their visitors' browsers.
+it('refuses a cross-site browser request before calling a provider', async () => {
+    const { response, run, writeDataPoint } = await generate(payload, 'key', undefined, 'folding laundry', 'https://evil.example');
+    expect(response.status).toBe(403);
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+    expect(writeDataPoint).not.toHaveBeenCalled();
+});
+
+it('serves its own page and never advertises cross-origin access', async () => {
+    const { response } = await generate(payload, undefined, undefined, 'folding laundry', 'https://example.com');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull();
+});
 
 it('rejects activities over 500 characters before calling a provider', async () => {
     const { body, response, run, writeDataPoint } = await generate({}, undefined, undefined, 'x'.repeat(501));

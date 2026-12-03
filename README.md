@@ -99,8 +99,9 @@ curl -s -X POST https://your-site.example/generate \
 The live site uses an hourly Cloudflare Worker in `monitoring/` to check production
 `/health`. This validates the deployed OpenRouter key and its spending limit through
 metadata only: no generation, triage, or model-token costs. It detects site/backend
-unavailability and invalid credentials, but does not test model output or account-wide
-credit balance. Failures and recovery send direct email, with reminders every two hours.
+unavailability and invalid credentials, but does not test model output. Failures and recovery
+send direct email, with reminders every two hours. Money running low (over 75% of the key's monthly
+limit, or an account balance under $5) sends a single heads-up email instead.
 
 HetrixTools polls the monitor's cached `/health` result every minute from three locations.
 It refreshes healthy credential checks hourly and unhealthy checks every five minutes,

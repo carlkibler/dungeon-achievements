@@ -5,7 +5,11 @@
 OpenRouter key with `GET https://openrouter.ai/api/v1/key`. It checks authentication,
 expiry, and any exhausted per-key spending limit. No achievements, triage calls,
 Workers AI, or model inference are invoked, so checks consume no model tokens.
-Account-wide credit balance is not checked (that endpoint requires a management key).
+It also reads the account balance (`GET /api/v1/credits`, which the ordinary key can call).
+Money running low is a `warning` on an otherwise healthy reply, never a failure: over 75% of the
+key's monthly limit spent, or an account balance under $5. `/health` is public, so the warning
+names the condition without amounts. The canary emails a `HEADS UP` once per new warning and does
+not repeat it; HetrixTools is unaffected because the reply stays HTTP 200.
 This checks site/backend reachability and credentials, not end-to-end generation or
 model-provider availability. Real user generation continues unchanged.
 

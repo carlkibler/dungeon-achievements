@@ -25,6 +25,17 @@ describe('credential-health monitor', () => {
         expect(alertKind(down, down, now + 2 * 60 * 60_000)).toBe('down');
         expect(alertKind({ ...down, notificationError: true }, down, now)).toBe('down');
     });
+    it('passes a warning through and emails it once per new warning', () => {
+        expect(classifyHealth({ ...metadata, warning: 'Low balance.' }).warning).toBe('Low balance.');
+        expect(classifyHealth(metadata).warning).toBeNull();
+        const warned: Health = { ...healthy, warning: 'Low balance.' };
+        expect(alertKind(healthy, warned, now)).toBe('warning');
+        expect(alertKind(null, warned, now)).toBe('warning');
+        expect(alertKind(warned, warned, now + 6 * 60 * 60_000)).toBeNull();
+        expect(alertKind({ ...warned, notificationError: true }, warned, now)).toBe('warning');
+        expect(alertKind({ ...healthy, status: 'degraded' }, warned, now)).toBe('recovered');
+        expect(isHealthy(warned, now)).toBe(true);
+    });
     it('external monitoring fails closed for missing, stale, degraded, and undelivered state', () => {
         expect(isHealthy(healthy, now)).toBe(true);
         expect(isHealthy(null, now)).toBe(false);

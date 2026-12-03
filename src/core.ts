@@ -659,9 +659,20 @@ export function pickRandom<T>(arr: ReadonlyArray<T>): T {
     return arr[Math.floor(Math.random() * arr.length)];
 }
 
-function buildForbiddenBlock(recentTitles: string[], recentSnippets: string[]): string {
-    const titles = recentTitles.filter(t => t.trim().length > 0).slice(0, 12);
-    const snippets = recentSnippets.filter(s => s.trim().length > 0).slice(0, 6);
+const MAX_HISTORY_ENTRY = 120;
+
+/** Client-supplied history is untrusted: keep non-empty strings only, each one and the count capped. */
+function cleanHistory(value: unknown, maxItems: number): string[] {
+    if (!Array.isArray(value)) return [];
+    return value
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+        .slice(0, maxItems)
+        .map(v => v.trim().slice(0, MAX_HISTORY_ENTRY));
+}
+
+function buildForbiddenBlock(recentTitles: unknown, recentSnippets: unknown): string {
+    const titles = cleanHistory(recentTitles, 12);
+    const snippets = cleanHistory(recentSnippets, 6);
     if (titles.length === 0 && snippets.length === 0) return '';
     const lines: string[] = [];
     if (titles.length > 0) {
@@ -676,8 +687,8 @@ function buildForbiddenBlock(recentTitles: string[], recentSnippets: string[]): 
 export function buildPrompt(
     activity: string,
     style: string,
-    recentTitles: string[],
-    recentSnippets: string[],
+    recentTitles: unknown,
+    recentSnippets: unknown,
 ): { prompt: string; mood: string } {
     const styleInstruction = STYLES[style] ?? STYLES.default;
     const mood = pickRandom(MOODS);

@@ -10,6 +10,8 @@ export interface Health {
     status: Status;
     checkedAt: number;
     detail: string;
+    /** Low-money heads-up from a healthy site; emailed once per new warning, never repeated. */
+    warning?: string | null;
     lastAlertAt?: number;
     notificationError?: boolean;
 }
@@ -20,17 +22,22 @@ interface Env {
     ADMIN_TOKEN: string;
 }
 
-export function classifyHealth(data: unknown): { status: Status; detail: string } {
-    const body = data as { status?: string; detail?: string; check?: string } | null;
+type Probe = { status: Status; detail: string; warning: string | null };
+type AlertKind = 'down' | 'degraded' | 'recovered' | 'warning';
+
+export function classifyHealth(data: unknown): Probe {
+    const body = data as { status?: string; detail?: string; check?: string; warning?: unknown } | null;
     if (body?.check !== 'credentials-only' || !['healthy', 'degraded'].includes(body.status ?? '') || typeof body.detail !== 'string') {
-        return { status: 'down', detail: 'Site returned invalid credential-health metadata.' };
+        return { status: 'down', detail: 'Site returned invalid credential-health metadata.', warning: null };
     }
-    return { status: body.status as Status, detail: body.detail };
+    return { status: body.status as Status, detail: body.detail, warning: typeof body.warning === 'string' ? body.warning : null };
 }
 
-export function alertKind(previous: Health | null, current: Health, now: number): 'down' | 'degraded' | 'recovered' | null {
+export function alertKind(previous: Health | null, current: Health, now: number): AlertKind | null {
     if (current.status === 'healthy') {
-        return previous && (previous.status !== 'healthy' || previous.notificationError) ? 'recovered' : null;
+        if (previous && previous.status !== 'healthy') return 'recovered';
+        if (current.warning && (current.warning !== previous?.warning || previous?.notificationError)) return 'warning';
+        return previous?.notificationError ? 'recovered' : null;
     }
     if (!previous || previous.status !== current.status || previous.notificationError ||
         !previous.lastAlertAt || now - previous.lastAlertAt >= REMINDER_MS) return current.status;
@@ -41,20 +48,21 @@ export function isHealthy(state: Health | null, now: number): boolean {
     return !!state && state.status === 'healthy' && !state.notificationError && now - state.checkedAt <= STALE_MS;
 }
 
-async function probe(): Promise<{ status: Status; detail: string }> {
+async function probe(): Promise<Probe> {
     try {
         const response = await fetch(`${SITE}/health`, { headers: { 'X-DA-Request-Source': 'healthcheck' }, signal: AbortSignal.timeout(25_000) });
-        if (response.status !== 200 && response.status !== 503) return { status: 'down', detail: `/health returned HTTP ${response.status}.` };
+        if (response.status !== 200 && response.status !== 503) return { status: 'down', detail: `/health returned HTTP ${response.status}.`, warning: null };
         const result = classifyHealth(await response.json());
-        if (!response.ok && result.status === 'healthy') return { status: 'down', detail: 'Site health returned an inconsistent HTTP status.' };
+        if (!response.ok && result.status === 'healthy') return { status: 'down', detail: 'Site health returned an inconsistent HTTP status.', warning: null };
         return result;
     } catch {
-        return { status: 'down', detail: 'Site credential-health request failed, timed out, or returned invalid JSON.' };
+        return { status: 'down', detail: 'Site credential-health request failed, timed out, or returned invalid JSON.', warning: null };
     }
 }
 
-async function sendAlert(env: Env, kind: 'down' | 'degraded' | 'recovered', detail: string, test = false): Promise<string> {
+async function sendAlert(env: Env, kind: AlertKind, detail: string, test = false): Promise<string> {
     const subject = kind === 'recovered' ? 'RECOVERED: Dungeon Achievements is working again'
+        : kind === 'warning' ? 'HEADS UP: Dungeon Achievements is running low on OpenRouter credit'
         : kind === 'down' ? 'ACTION REQUIRED: Dungeon Achievements is DOWN'
         : 'ACTION REQUIRED: Dungeon Achievements AI provider is FAILING';
     const text = `${test ? 'THIS IS AN ALERT DELIVERY TEST. Production has not been taken down.\n\n' : ''}${subject}\n\n${detail}\n\nSite: ${SITE}\nChecked: ${new Date().toISOString()}\n\nA Cloudflare Worker checks site availability and OpenRouter credentials hourly without model inference. Unresolved failures repeat every two hours. A recovery email follows when the primary provider is healthy again.`;
@@ -90,7 +98,7 @@ async function check(env: Env): Promise<Health> {
     const kind = alertKind(previous, state, now);
     if (kind) {
         try {
-            const id = await sendAlert(env, kind, state.detail);
+            const id = await sendAlert(env, kind, kind === 'warning' && state.warning ? state.warning : state.detail);
             state.lastAlertAt = now;
             console.log('DA alert queued', { kind, id });
         } catch (error) {
