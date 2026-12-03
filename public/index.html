@@ -8,10 +8,15 @@
     <link rel="canonical" href="https://achievements.carlkibler.com/">
     <meta name="theme-color" content="#0b0906">
     <meta name="author" content="Carl Kibler">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="color-scheme" content="dark">
+    <link rel="author" href="https://carlkibler.com/">
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-friendly summary">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Dungeon Achievements">
+    <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://achievements.carlkibler.com/">
     <meta property="og:title" content="Dungeon Crawler Carl Achievement Generator (DCC)">
     <meta property="og:description" content="Describe what you did. The System logs it and issues three achievements in the voice of the trolling AI from Dungeon Crawler Carl.">
@@ -24,6 +29,7 @@
     <meta name="twitter:title" content="Dungeon Crawler Carl Achievement Generator (DCC)">
     <meta name="twitter:description" content="Describe what you did. The System logs it and issues three achievements in the voice of the trolling AI from Dungeon Crawler Carl.">
     <meta name="twitter:image" content="https://achievements.carlkibler.com/og.png">
+    <meta name="twitter:image:alt" content="Dungeon Achievements. A DCC-style card reading Achievement Unlocked.">
 
     <script type="application/ld+json">
     {
@@ -42,9 +48,44 @@
           "inLanguage": "en",
           "isAccessibleForFree": true,
           "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-          "author": { "@type": "Person", "name": "Carl Kibler" },
+          "author": { "@id": "https://achievements.carlkibler.com/#carl" },
+          "image": "https://achievements.carlkibler.com/og.png",
+          "screenshot": "https://achievements.carlkibler.com/og.png",
+          "license": "https://opensource.org/licenses/MIT",
+          "isPartOf": { "@id": "https://achievements.carlkibler.com/#website" },
+          "featureList": [
+            "Three achievements per activity, each with a title, description, and reward",
+            "Seven voices: default DCC snark, corporate, absurd, wholesome, brutal, pirate, Shakespearean bard",
+            "Copy, share, or save any achievement as an image",
+            "Recent achievements kept only in your browser; no account"
+          ],
           "keywords": "Dungeon Crawler Carl, DCC, achievement generator, LitRPG, Matt Dinniman, fake achievements, System AI",
           "about": { "@id": "https://achievements.carlkibler.com/#dcc" }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://achievements.carlkibler.com/#website",
+          "url": "https://achievements.carlkibler.com/",
+          "name": "Dungeon Achievements",
+          "inLanguage": "en",
+          "publisher": { "@id": "https://achievements.carlkibler.com/#carl" }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://achievements.carlkibler.com/#carl",
+          "name": "Carl Kibler",
+          "url": "https://carlkibler.com/",
+          "sameAs": ["https://github.com/carlkibler"]
+        },
+        {
+          "@type": "SoftwareSourceCode",
+          "@id": "https://achievements.carlkibler.com/#source",
+          "name": "dungeon-achievements",
+          "codeRepository": "https://github.com/carlkibler/dungeon-achievements",
+          "programmingLanguage": ["TypeScript", "HTML", "CSS"],
+          "license": "https://opensource.org/licenses/MIT",
+          "author": { "@id": "https://achievements.carlkibler.com/#carl" },
+          "targetProduct": { "@id": "https://achievements.carlkibler.com/#app" }
         },
         {
           "@type": "Person",
@@ -71,8 +112,10 @@
           "@id": "https://achievements.carlkibler.com/#dcc",
           "name": "Dungeon Crawler Carl",
           "alternateName": "DCC",
+          "url": "https://www.penguinrandomhouse.com/series/43C/dungeon-crawler-carl/",
           "author": { "@id": "https://achievements.carlkibler.com/#dinniman" },
           "sameAs": [
+            "https://mattdinniman.com/books/dungeon-crawler-carl/",
             "https://en.wikipedia.org/wiki/Dungeon_Crawler_Carl",
             "https://soundbooththeater.com/series/dungeon-crawler-carl/"
           ]
@@ -830,6 +873,36 @@
             margin-bottom: 14px;
         }
 
+        .footer-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 4px 16px;
+            margin-bottom: 14px;
+        }
+
+        .footer-head h2 {
+            margin-bottom: 0;
+        }
+
+        .site-footer > .footer-head:not(:first-child) {
+            margin-top: 36px;
+        }
+
+        .site-footer .to-top {
+            color: var(--c-muted);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            text-decoration: none;
+        }
+
+        .site-footer .to-top:hover {
+            color: var(--c-amber);
+            text-decoration: underline;
+        }
+
         .site-footer h3 {
             color: var(--c-ink);
             font-family: 'Cormorant Garamond', Georgia, serif;
@@ -1121,19 +1194,48 @@
         </main>
 
         <footer class="site-footer">
-            <h2>About this generator</h2>
+            <div class="footer-head">
+                <h2>About this generator</h2>
+                <a class="to-top" href="#activityInput">Back to top <span aria-hidden="true">↑</span></a>
+            </div>
             <p>
                 <strong>Dungeon Achievements</strong> takes something you did, such as beating a deadline, eating cereal
                 for dinner, or surviving a meeting, and gives you three fake RPG achievements. Each one has a title,
                 description, and reward. The writing mimics the sarcastic System AI from
-                <a href="https://en.wikipedia.org/wiki/Dungeon_Crawler_Carl" rel="noopener"><strong>Dungeon
+                <a href="https://mattdinniman.com/books/dungeon-crawler-carl/" rel="noopener"><strong>Dungeon
                 Crawler Carl</strong></a>, <a href="https://mattdinniman.com/" rel="noopener">Matt
                 Dinniman's</a> LitRPG series commonly shortened to <strong>DCC</strong>. Choose default snark, corporate,
                 absurd, wholesome, brutal, pirate, or Shakespearean bard. It is free, needs no account, and stores recent
                 achievements only in your browser.
             </p>
 
-            <h2>Go listen to the real thing</h2>
+            <div class="footer-head">
+                <h2>Experience the real thing (read or listen)</h2>
+                <a class="to-top" href="#activityInput">Back to top <span aria-hidden="true">↑</span></a>
+            </div>
+            <h3>Read</h3>
+            <ul class="footer-links">
+                <li>
+                    <a href="https://www.penguinrandomhouse.com/series/43C/dungeon-crawler-carl/" rel="noopener">The
+                    Dungeon Crawler Carl books</a>
+                    <span>from Ace, the publisher, listed in reading order.</span>
+                </li>
+                <li>
+                    <a href="https://www.amazon.com/dp/B08BX5D4LC" rel="noopener">Kindle edition</a>
+                    <span>of the whole series on Amazon.</span>
+                </li>
+                <li>
+                    <a href="https://bookshop.org/p/books/dungeon-crawler-carl-matt-dinniman/21385367" rel="noopener">Book
+                    one on Bookshop.org</a>
+                    <span>in print, ordered through an independent bookstore.</span>
+                </li>
+                <li>
+                    <a href="https://www.overdrive.com/series/dungeon-crawler-carl" rel="noopener">Borrow it from your
+                    library</a>
+                    <span>as an ebook or audiobook through Libby and OverDrive.</span>
+                </li>
+            </ul>
+            <h3>Listen</h3>
             <ul class="footer-links">
                 <li>
                     <a href="https://www.audible.com/series/Dungeon-Crawler-Carl-Audiobooks/B0937JMKYV" rel="noopener">The
@@ -1164,7 +1266,10 @@
             </p>
 
             <div class="footer-faq" id="faq">
-                <h2>Questions the System has anticipated</h2>
+                <div class="footer-head">
+                    <h2>Questions the System has anticipated</h2>
+                    <a class="to-top" href="#activityInput">Back to top <span aria-hidden="true">↑</span></a>
+                </div>
 
                 <h3>What does DCC stand for?</h3>
                 <p>
@@ -1194,7 +1299,7 @@
                     <a href="https://mattdinniman.com/" rel="noopener">Matt Dinniman</a> or the publishers of
                     <em>Dungeon Crawler Carl</em>. If you found this before you found the
                     books, fix that:
-                    <a href="https://www.dungeoncrawlercarl.com/" rel="noopener">start with book one</a>.
+                    <a href="https://www.penguinrandomhouse.com/series/43C/dungeon-crawler-carl/" rel="noopener">start with book one</a>.
                 </p>
 
                 <h3>Is it free?</h3>
@@ -1204,7 +1309,10 @@
                 </p>
             </div>
 
-            <h2>Colophon</h2>
+            <div class="footer-head">
+                <h2>Colophon</h2>
+                <a class="to-top" href="#activityInput">Back to top <span aria-hidden="true">↑</span></a>
+            </div>
             <p>
                 Made by <a href="https://carlkibler.com" rel="noopener">Carl Kibler</a>, a different Carl,
                 statistically less doomed. The whole thing is open source on
@@ -2511,6 +2619,14 @@
         document.addEventListener('DOMContentLoaded', () => {
             loadRecent();
         });
+
+        // Back-to-top links: scroll past the header to the very top, then focus the input.
+        // The href keeps them working as plain fragment links if this never runs.
+        document.querySelectorAll('.to-top').forEach(link => link.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.scrollTo(0, 0);
+            document.getElementById('activityInput').focus({ preventScroll: true });
+        }));
 
         document.getElementById('activityInput').addEventListener('keydown', (e) => {
             if (e.key === 'Enter' && !e.ctrlKey && !e.shiftKey) {

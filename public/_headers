@@ -1,0 +1,10 @@
+# Fonts never change in place: a new font gets a new filename.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Vendored scripts can change on a dependency bump, so they revalidate after a day.
+/vendor/*
+  Cache-Control: public, max-age=86400
+
+/og.png
+  Cache-Control: public, max-age=86400
