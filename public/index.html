@@ -321,6 +321,18 @@
             font-weight: 600;
         }
 
+        .tagline a {
+            color: inherit;
+            text-decoration: underline dotted;
+            text-decoration-color: rgba(230, 166, 116, 0.5);
+            text-underline-offset: 4px;
+        }
+
+        .tagline a:hover {
+            text-decoration-style: solid;
+            text-decoration-color: var(--c-amber);
+        }
+
         .subtitle {
             font-family: 'Cormorant Garamond', Georgia, serif;
             font-size: 1.15rem;
@@ -878,6 +890,7 @@
 
         .footer-faq {
             margin-top: 32px;
+            scroll-margin-top: 24px;
         }
 
         .footer-legal {
@@ -1049,7 +1062,7 @@
                 Dungeon Achievements
                 <span aria-hidden="true">🏆</span>
             </h1>
-            <p class="tagline">An achievement generator in the voice of the <strong>Dungeon Crawler Carl</strong> (DCC) System AI</p>
+            <p class="tagline">An achievement generator in the voice of the <a href="#faq"><strong>Dungeon Crawler Carl</strong> (DCC)</a> System AI</p>
             <p class="subtitle">
                 The System is watching. It logs heroic deeds, mundane chores, and questionable choices. Tell it what you did. It will decide what you deserve.
             </p>
@@ -1113,7 +1126,8 @@
                 <strong>Dungeon Achievements</strong> takes something you did, such as beating a deadline, eating cereal
                 for dinner, or surviving a meeting, and gives you three fake RPG achievements. Each one has a title,
                 description, and reward. The writing mimics the sarcastic System AI from
-                <strong>Dungeon Crawler Carl</strong>, <a href="https://mattdinniman.com/" rel="noopener">Matt
+                <a href="https://en.wikipedia.org/wiki/Dungeon_Crawler_Carl" rel="noopener"><strong>Dungeon
+                Crawler Carl</strong></a>, <a href="https://mattdinniman.com/" rel="noopener">Matt
                 Dinniman's</a> LitRPG series commonly shortened to <strong>DCC</strong>. Choose default snark, corporate,
                 absurd, wholesome, brutal, pirate, or Shakespearean bard. It is free, needs no account, and stores recent
                 achievements only in your browser.
@@ -1149,7 +1163,7 @@
                 soundtrack and a USB-cassette edition.
             </p>
 
-            <div class="footer-faq">
+            <div class="footer-faq" id="faq">
                 <h2>Questions the System has anticipated</h2>
 
                 <h3>What does DCC stand for?</h3>

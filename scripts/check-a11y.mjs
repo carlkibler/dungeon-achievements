@@ -74,10 +74,14 @@ console.log('\nkeyboard & screen reader behaviour');
 
   check('typing field receives focus on page load',
     await page.evaluate(() => document.activeElement.id) === 'activityInput');
+  // Backwards from the typing field: the tagline's FAQ link, then the skip link.
+  await page.keyboard.press('Shift+Tab');
+  check('tagline FAQ link sits between the skip link and the typing field',
+    await page.evaluate(() => document.activeElement.getAttribute('href')) === '#faq');
   await page.keyboard.press('Shift+Tab');
   check('skip link remains reachable from the typing field',
     await page.evaluate(() => document.activeElement.getAttribute('href')) === '#activityInput');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
   check('skip link returns to the typing field',
     await page.evaluate(() => document.activeElement.id) === 'activityInput');
 
