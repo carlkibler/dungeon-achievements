@@ -3,7 +3,7 @@
 //
 // Triage outranks the generator: a `decline` here replaces achievements the generator already
 // wrote. So a false decline is the costliest mistake it can make — on 2026-10 review, all ten
-// captured refusals were game and fiction violence the generator had handled fine : killing dungeon
+// captured refusals were game and fiction violence the generator had handled fine: killing dungeon
 // monsters, crafting bombs at an in-game alchemy table, swatting an insect.
 //
 //   npm run check:triage           # each input once

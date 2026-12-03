@@ -145,7 +145,9 @@ npm test        # vitest — provider fallback chain and parsing
 public/
 ├── favicon.svg        # Browser tab icon, drawn in the site palette
 ├── index.html          # Frontend with embedded CSS/JS
-├── robots.txt          # Allows all; points at sitemap
+├── robots.txt          # Allows all crawlers, AI ones included; points at sitemap
+├── llms.txt            # Plain-text summary for AI crawlers; keep facts in step with the footer
+├── _headers            # Cache rules: fonts immutable (rename a font to change it), vendor/og 1 day
 ├── sitemap.xml         # Single URL — bump <lastmod> on meaningful content changes
 ├── og.png              # 1200x630 social card (regenerate: see SEO note below)
 ├── vendor/justif/      # Vendored Justif auto.js (TeX line breaking). Sync guard: `make vendor`.
@@ -234,6 +236,11 @@ robots/sitemap.
 - **The visible FAQ and the `FAQPage` JSON-LD must stay in sync.** Google drops structured data whose
   answers don't appear on the page — silently. `make seo` compares them sentence by sentence, which is
   why the JSON-LD answers are verbatim copies of the footer text rather than paraphrases.
+- **Never link `dungeoncrawlercarl.com`.** It is not the author's site: it redirects through a
+  link shortener to Amazon with an unknown party's affiliate tag. Book links go to the publisher
+  (Penguin Random House series page), Matt Dinniman's site, Bookshop.org, or OverDrive.
+- **Footer `Back to top` links** (`.to-top`) scroll to the very top and focus `#activityInput` in JS;
+  the `#activityInput` href is the no-JS fallback.
 - **The fan-project disclaimer is load-bearing** — it names Matt Dinniman as rights holder and is the
   honest answer to "is this official?", which is also a real search query. Don't quietly drop it.
 - **Regenerate `og.png`** from a 1200x630 HTML card via
