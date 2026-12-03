@@ -177,7 +177,7 @@ scripts/
 ├── check-deps-age.js   # 14-day supply-chain cooldown, runs on postinstall
 ├── analytics-report.js # CLI analytics dashboard
 └── provision-token.js  # Creates a scoped CF token for analytics
-corpus/                 # Source-linked DCC achievements used to tune the prompt
+corpus/                 # Local only, gitignored: quotes book text, never commit it
 prompts/                # Reference snapshots only — NOT loaded at runtime. Editing has no effect.
 docs/                   # Brainstorm notes and design decisions
 monitoring/            # independent Cloudflare Cron canary + direct email; external HetrixTools watchdog

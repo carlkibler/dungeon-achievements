@@ -283,7 +283,7 @@ scripts/
   check-vendor.mjs     Fails if public/vendor/ drifts from the pinned package
   analytics-report.js  CLI analytics dashboard
   provision-token.js   Creates a scoped CF token for analytics
-corpus/                Source-linked DCC achievements used to tune the prompt
+corpus/                Local only (gitignored): DCC achievements used to tune the prompt
 prompts/               Reference snapshots — NOT loaded at runtime
 docs/                  Design notes and prompt-refinement history
 .dev.vars.example      Template for local secrets

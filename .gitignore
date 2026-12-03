@@ -47,3 +47,7 @@ temp/
 .playwright-mcp/
 /*.png
 .worktrees
+
+# Local research data: quotes book text, so it never goes in the public repo.
+corpus/
+scripts/build-dcc-*.py
