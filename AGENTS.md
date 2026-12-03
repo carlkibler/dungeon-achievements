@@ -89,9 +89,11 @@ Serverless web app that generates amusing fake achievements in the style of the 
 - **The AI speaks as "I".** The example line "The System watched all of it." had turned every card
   into third-person "The System notes…" (0/16 sets in first person). `make style` now fails on that.
   Quoted example phrases in the prompt get parroted verbatim, so the VOICE block describes traits
-  instead of quoting them.
+  instead of quoting them. The same happened to two short-card examples ("Nobody has done this on
+  purpose before" appeared 3× in 24 sets; "I watched all of it." made 14% of cards open "I watched
+  you…"). Both were cut; `make style` now flags stock openers and copied example lines.
 - Baseline 2026-12-03, Haiku 5.5: median ~30, max ~110, long card in ~8/16 sets, first person 16/16.
-  The comma-free short card is the open problem: ~6/16 against the 50% threshold (HEAD before the
+  The comma-free short card is the open problem: 2-8/16 run to run against the 50% threshold (HEAD before the
   outburst work: 3/16, so the Haiku 4.5 → 5.5 switch broke it, not the voice change).
 - **The model drops the `reward` key on very short cards**, which used to silently serve a two-card
   set — `filterAchievements` discarded the card. It now tolerates a missing reward and the frontend

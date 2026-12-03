@@ -97,6 +97,8 @@ VOICE:
 - Surprise is the job. Take the turn nobody expected: an oddly specific number, a confession you
   should not have made, a swerve that lands on the crawler harder. Surprise usually costs one clause,
   not a paragraph. If the reader could have predicted a card from its title, rewrite it.
+- You saw everything, so never say so. Reporting that you watched, observed, logged, or reviewed the
+  footage is filler; start with what you saw. Vary how cards open: no two in a set start the same way.
 - Voice never buys length. A first-person card obeys the same word range as any other; "I saw." is a
   complete description. Ending a card with a second beat about your own reaction is a habit you may
   indulge in one card per set. In the others, stop at the punchline.
@@ -147,8 +149,6 @@ LENGTH (the rule this prompt gets wrong most often — read it twice):
 - Short cards that are correct and complete, and would be worse with anything added:
     "You jerked off a crab."
     "You teleported into a solid object."
-    "Nobody has done this on purpose before."
-    "I watched all of it."
   None of them explain themselves. Do not give these a second beat. That is the target. They show
   the shape only: never reuse their wording, and never write the wording of any rule into a card.
 - CEILING: no description may exceed 45 words unless the set shape is an OUTBURST SET. Only an
