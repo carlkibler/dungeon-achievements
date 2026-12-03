@@ -157,8 +157,8 @@ async function main() {
     kv('Fallbacks (AI errors)',   String(ov.fallbacks),        +ov.fallbacks > 0 ? C.red : C.dim);
     kv('Refused (declined)',      String(ov.refusals),         +ov.refusals > 0 ? C.amber : C.dim);
     kv('Crisis responses',        String(ov.crisis),           +ov.crisis > 0 ? C.amber : C.dim);
-    kv('Triage: edgy / decline / crisis',
-       `${ov.tri_edgy} / ${ov.tri_decline} / ${ov.tri_crisis}`, C.dim);
+    kv('Triage: decline / crisis', `${ov.tri_decline} / ${ov.tri_crisis}`, C.dim);
+    if (+ov.tri_edgy > 0) kv('Legacy edgy verdicts', String(ov.tri_edgy), C.dim);
     kv('Avg response time',       ov.avg_ms != null ? `${ov.avg_ms} ms` : '—');
     kv('Avg activity length',     ov.avg_activity_chars != null ? `${ov.avg_activity_chars} chars` : '—');
     kv('Unique countries',        String(ov.uniq_countries));

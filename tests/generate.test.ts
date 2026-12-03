@@ -53,6 +53,15 @@ it('uses Haiku 5.5 without thinking for both generation and triage', async () =>
     expect(writeDataPoint.mock.calls[0][0].blobs[2]).toBe('anthropic/claude-haiku-5.5');
 });
 
+it('serves ordinary adult activities without a notice even if either model uses the old edgy flag', async () => {
+    create.mockImplementation(async (options: { max_tokens: number }) => ({
+        choices: [{ message: { content: options.max_tokens === 5 ? 'edgy' : JSON.stringify({ ...payload, edgy: true }) } }],
+    }));
+    const { body, writeDataPoint } = await generate({}, 'test-key', undefined, 'got a hangover after a wedding');
+    expect(body).toMatchObject({ achievements: payload.achievements, refused: false, degraded: false, notice: null });
+    expect(writeDataPoint.mock.calls[0][0].blobs[6]).toBe('ok');
+});
+
 describe('Pages Workers AI fallback', () => {
     it.each([
         ['text', { response: JSON.stringify(payload) }],

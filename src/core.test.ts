@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     buildPrompt, buildTriagePrompt, classifyRefusal, CRISIS_ACHIEVEMENTS, DECLINE_CARDS, DECLINE_MOOD,
-    DECLINED_FRAMING, EDGY_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, parseTriage,
+    DECLINED_FRAMING, DECLINE_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, parseTriage,
     pickDeclineCards, resolveModelOutput, runWithFallback, SNARK_LEVELS, type Achievement, type Provider,
 } from './core';
 
@@ -179,12 +179,6 @@ describe('resolveModelOutput', () => {
         expect(out.achievements.every(a => DECLINE_CARDS.includes(a))).toBe(true);
     });
 
-    it('shows the notice when triage calls the activity edgy but the joke still lands', () => {
-        const out = resolveModelOutput(valid, 'fallback framing', 'edgy');
-        expect(out.outcome).toBe('success');
-        expect(out.notice).toBe(EDGY_NOTICE);
-    });
-
     it('leaves an ordinary activity alone, notice and all', () => {
         expect(resolveModelOutput(valid, 'x', 'ok').notice).toBeUndefined();
     });
@@ -207,7 +201,7 @@ describe('resolveModelOutput with triage', () => {
         expect(out.outcome).toBe('refused');
         expect(out.achievements.every(a => DECLINE_CARDS.includes(a))).toBe(true);
         expect(out.framing).not.toContain('described');
-        expect(out.notice).toBe(EDGY_NOTICE);
+        expect(out.notice).toBe(DECLINE_NOTICE);
     });
 
     it('keeps the model\'s own decline, which is specific and funnier than canned text', () => {
@@ -241,7 +235,6 @@ describe('resolveModelOutput with triage', () => {
 
     it('reports an outage as an outage for an ordinary activity', () => {
         expect(resolveModelOutput('', 'x', 'ok').outcome).toBe('fallback');
-        expect(resolveModelOutput('', 'x', 'edgy').outcome).toBe('fallback');
     });
 });
 
@@ -283,11 +276,12 @@ describe('parseTriage', () => {
     it('reads the one-word verdicts', () => {
         expect(parseTriage('decline')).toBe('decline');
         expect(parseTriage(' Crisis\n')).toBe('crisis');
-        expect(parseTriage('edgy.')).toBe('edgy');
+        expect(parseTriage('OK')).toBe('ok');
     });
 
     // A garbled reply must never invent a refusal — the user gets their achievements.
     it('treats anything it cannot read as ordinary', () => {
+        expect(parseTriage('edgy.')).toBe('ok');
         expect(parseTriage('')).toBe('ok');
         expect(parseTriage('I think this one is fine?')).toBe('ok');
         expect(parseTriage('<html>502</html>')).toBe('ok');

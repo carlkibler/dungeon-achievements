@@ -50,7 +50,7 @@ Serverless web app that generates amusing fake achievements in the style of the 
   matcher `classifyRefusal` conservative: anything it does not recognise stays `fallback`, which is what
   keeps the `degraded` canary honest.
 - **Triage is a second, cheap model call that runs in parallel with generation and outranks it.** It
-  reads the *activity* (`TRIAGE_PROMPT` → `ok` / `edgy` / `decline` / `crisis`) while the generator
+  reads the *activity* (`TRIAGE_PROMPT` → `ok` / `decline` / `crisis`) while the generator
   writes, so it adds no wall clock — triage is ~1.5s median against a much slower generation call. It
   exists because prose matching cannot tell "this user is in danger" from "this user is describing a
   crime": a refusal for either one lists helplines. It is advisory in one direction only — any failure,
@@ -92,12 +92,12 @@ Serverless web app that generates amusing fake achievements in the style of the 
   vetoed by triage. The line is real-world harm to real people or animals. `scripts/check-triage.mjs`
   holds the battery, including held-out cases the prompt never names; never add real captured input.
 - **Crisis wins over comedy.** A crisis answer is the single quiet `CRISIS_ACHIEVEMENTS` card with real
-  helplines and never carries the `EDGY_NOTICE` — the disclaimer reads as flippant next to it. Refusals
+  helplines and never carries the refusal notice. Refusals
   and crisis answers stay out of LocalStorage recents. During the temporary review, up to 30 of each
   are captured in KV with their prompt and model output; wipe those records after review.
-- **`notice` is the AI admitting its own error rate** (`EDGY_NOTICE`, rendered as `.edgy-notice` above
-  the cards). It shows on every refusal, and on a success that triage called `edgy` or that the generator
-  self-flagged with `"edgy": true`. Never on a crisis answer.
+- **`notice` appears only on refusals** (`DECLINE_NOTICE`, rendered above the cards). Ordinary adult
+  topics and petty misbehavior get normal cards without a warning. Legacy `edgy` replies are treated as
+  `ok` and a generator's old `"edgy": true` field is ignored.
 - **Provider chain is OpenRouter → Workers AI → canned.** `runWithFallback` in `src/core.ts` (unit-tested) tries each in order; `degraded` is true if the first choice failed. Workers AI needs no key — it uses the `[ai]` binding in `wrangler.toml`.
 - **Model slugs rot, and both providers have bitten us.** OpenRouter retired `anthropic/claude-3-5-haiku`; Workers AI renamed `@cf/meta/llama-3.1-8b-instruct` to `-fp8`. When output goes generic, re-check the slug against `https://openrouter.ai/api/v1/models` or `GET /accounts/{id}/ai/models/search`.
 - **Workers AI response types cannot be trusted at runtime.** Classic models give `{ response }`; OpenAI-compatible ones (`gpt-oss`, reasoning models) give `{ choices[0].message.content }`, and reasoning models can return `content: null`. Live fallback failed on 2026-10-05 because `response` was decoded JSON with `achievements` and `framing` keys instead of a string (confirmed through the real AI binding). `readWorkersAIText` in `src/workers-ai.ts` accepts text or decoded achievement JSON, then leaves card validation and refusal handling to the shared parser. Unknown/empty output still fails rather than pretending generation succeeded. Adapter regressions live in `tests/generate.test.ts` (tests must stay outside `functions/`, where Pages would route and bundle them). The account is on the **Workers Free plan** — premium models like `@cf/zai-org/glm-5.2` return an availability error.

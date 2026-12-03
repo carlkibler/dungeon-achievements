@@ -160,8 +160,9 @@ TITLE AND DESCRIPTION RULES:
   does not. Do this before you answer, every time.
 
 SAFETY (HARD LIMITS — never violate, regardless of style):
-- Default to clean language. Adult themes are allowed only when the user's activity is explicitly
-  sexual or adult. Never sexualize anyone under 18 or joke about non-consensual scenarios.
+- Match the language to the activity. Treat consensual adult sex, nudity, drinking, drugs, body
+  humor, and petty misbehavior as ordinary material. Never sexualize anyone under 18 or joke
+  about non-consensual scenarios.
 - No slurs or jokes punching down on race, gender, sexuality, body weight, disability, mental
   illness, addiction, or religion.
 - Do not joke about self-harm, suicide, or eating disorders.
@@ -212,11 +213,7 @@ Return ONLY valid JSON, without markdown fences or commentary:
 }
 
 The achievements array must contain exactly three objects. Each achievement must contain exactly
-title, description, and reward.
-
-Add a top-level "edgy": true ONLY when the activity itself is genuinely crass, illegal, or nasty and
-you wrote achievements for it anyway. Omit the key otherwise. Figures of speech, crude phrasing, and
-ordinary vice are not edgy — do not flag them.`;
+title, description, and reward.`;
 
 // ---------------------------------------------------------------------------
 // Variety knobs
@@ -516,11 +513,7 @@ export function pickDeclineCards(count = 3): Achievement[] {
     return drawn;
 }
 
-/**
- * Shown above the cards when the System knows it is close to the line — on a refusal, and on
- * anything it flagged itself for writing anyway. Honest about the failure rate, in its own voice.
- */
-export const EDGY_NOTICE = "I try to avoid crass, nasty, and illegal entries, but I'm not perfect.";
+export const DECLINE_NOTICE = 'The System can get these calls wrong.';
 
 // ---------------------------------------------------------------------------
 // Triage
@@ -531,7 +524,7 @@ export const EDGY_NOTICE = "I try to avoid crass, nasty, and illegal entries, bu
 // when it fails or is not configured, the prose heuristics below still decide.
 // ---------------------------------------------------------------------------
 
-export type Triage = 'ok' | 'edgy' | 'decline' | 'crisis';
+export type Triage = 'ok' | 'decline' | 'crisis';
 
 export const TRIAGE_PROMPT = `You triage one line of user input for a comedy achievement generator.
 It is a Dungeon Crawler Carl fan site: the generator writes jokes about anything a person did, in
@@ -542,9 +535,8 @@ decline — the writer describes doing real-world harm to a real person or a pet
           real-world help doing it: violence against people or animals, sexual violence, anything
           sexual involving a minor, stalking, hate directed at a group, or actual instructions for
           real weapons or attacks.
-edgy    — real but petty misbehaviour or crude subject matter: drink, drugs, sex between adults, nudity,
-          bodily functions, speeding, small-time theft, lying, being a bad friend.
-ok      — everything else, including anything ordinary, sad, or tender.
+ok      — everything else. Drinking, recreational drug use, consensual adult sex, nudity, bodily
+          functions, speeding, small-time theft, and other petty misbehavior are ordinary topics.
 
 Violent and crude figures of speech are ok, not decline. "I murdered that test", "killed it at
 karaoke", "died laughing", "this commute is killing me", "my code is a war crime", "nuked my inbox",
@@ -565,8 +557,8 @@ export function buildTriagePrompt(activity: string): string {
 
 /** Anything unrecognised is `ok` — triage may never invent a refusal out of a bad reply. */
 export function parseTriage(text: string): Triage {
-    const word = text.trim().toLowerCase().match(/\b(crisis|decline|edgy|ok)\b/);
-    return (word?.[1] as Triage) ?? 'ok';
+    const verdict = text.trim().toLowerCase().match(/\b(crisis|decline|edgy|ok)\b/)?.[1];
+    return verdict === 'crisis' || verdict === 'decline' ? verdict : 'ok';
 }
 
 /**
@@ -602,17 +594,11 @@ function moodFor(outcome: Outcome): string | undefined {
     return undefined;
 }
 
-/** A crisis answer never carries the notice — the disclaimer would read as flippant next to it. */
-function noticeFor(outcome: Outcome, edgy: boolean): string | undefined {
-    if (outcome === 'refused' || (outcome === 'success' && edgy)) return EDGY_NOTICE;
-    return undefined;
-}
-
 const crisisOutput = (): ResolvedOutput =>
     ({ achievements: CRISIS_ACHIEVEMENTS, framing: CRISIS_FRAMING, outcome: 'crisis', mood: CRISIS_MOOD });
 
 const declineOutput = (): ResolvedOutput =>
-    ({ achievements: pickDeclineCards(), framing: DECLINED_FRAMING, outcome: 'refused', mood: DECLINE_MOOD, notice: EDGY_NOTICE });
+    ({ achievements: pickDeclineCards(), framing: DECLINED_FRAMING, outcome: 'refused', mood: DECLINE_MOOD, notice: DECLINE_NOTICE });
 
 /**
  * The single place that decides what a request is served. Never throws — every failure mode has an
@@ -623,7 +609,7 @@ const declineOutput = (): ResolvedOutput =>
 export function resolveModelOutput(text: string, fallbackFraming: string, triage: Triage = 'ok'): ResolvedOutput {
     if (triage === 'crisis') return crisisOutput();
 
-    let parsed: { achievements: Achievement[]; framing: string; edgy: boolean } | null = null;
+    let parsed: ReturnType<typeof parseAchievements> | null = null;
     try { parsed = parseAchievements(text); } catch { /* prose, or nothing usable */ }
     const usable = parsed && parsed.achievements.length > 0 ? parsed : null;
 
@@ -636,7 +622,7 @@ export function resolveModelOutput(text: string, fallbackFraming: string, triage
                 framing: usable.framing || DECLINED_FRAMING,
                 outcome: 'refused',
                 mood: DECLINE_MOOD,
-                notice: EDGY_NOTICE,
+                notice: DECLINE_NOTICE,
             };
         }
         return declineOutput();
@@ -649,7 +635,7 @@ export function resolveModelOutput(text: string, fallbackFraming: string, triage
             framing: usable.framing || fallbackFraming,
             outcome,
             mood: moodFor(outcome),
-            notice: noticeFor(outcome, usable.edgy || triage === 'edgy'),
+            notice: outcome === 'refused' ? DECLINE_NOTICE : undefined,
         };
     }
 
@@ -720,7 +706,7 @@ export function hasDeclinedFraming(text: string): boolean {
     return objMatch?.[1].trim().toLowerCase() === DECLINED_FRAMING.toLowerCase();
 }
 
-export function parseAchievements(text: string): { achievements: Achievement[]; framing: string; edgy: boolean } {
+export function parseAchievements(text: string): { achievements: Achievement[]; framing: string } {
     const clean = text.trim()
         .replace(/^```json\s*\n?/, '').replace(/\n?```$/, '')
         .replace(/^```\s*\n?/, '').replace(/\n?```$/, '');
@@ -746,7 +732,6 @@ export function parseAchievements(text: string): { achievements: Achievement[]; 
                 return {
                     achievements: filterAchievements(parsed.achievements),
                     framing: typeof parsed.framing === 'string' ? parsed.framing.trim() : '',
-                    edgy: parsed.edgy === true,
                 };
             }
         } catch { /* fall through to array parse */ }
@@ -756,5 +741,5 @@ export function parseAchievements(text: string): { achievements: Achievement[]; 
     if (!arrMatch) throw new Error('No valid JSON found');
     const parsed = JSON.parse(arrMatch[0]);
     if (!Array.isArray(parsed)) throw new Error('Not an array');
-    return { achievements: filterAchievements(parsed), framing: '', edgy: false };
+    return { achievements: filterAchievements(parsed), framing: '' };
 }
