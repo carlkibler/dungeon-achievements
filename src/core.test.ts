@@ -366,13 +366,21 @@ describe('achievement prompt', () => {
         // The prompt's tender exception leaked a "never again" refusal onto a miscarriage and a
         // six-months-clean card. Tender activities never get a refusal kind drawn at all.
         for (const activity of ['had a miscarriage', 'six months clean', 'one year sober', 'scattered my dad\'s ashes',
-            'finished my last round of chemo', 'visited my mom in hospice', 'got laid off today', 'my dog died']) {
+            'finished my last round of chemo', 'visited my mom in hospice', 'got laid off today', 'my dog died',
+            // Codex review: a figure of speech elsewhere in the line must not cancel a real match.
+            'visited Dad in hospice and died laughing at his joke',
+            'cared for my mother with dementia', 'left an abusive relationship']) {
             expect(isTenderActivity(activity)).toBe(true);
             for (let i = 0; i < 40; i++) expect(pickRewardPlan(activity)).not.toMatch(/withheld|no reward|refusal|debuff|terrible terms|ban/);
         }
         for (const activity of ['cleaned the entire kitchen', 'killed a goblin with a frying pan', 'murdered that test',
             'died laughing at karaoke', 'microwaved fish at the office']) {
             expect(isTenderActivity(activity)).toBe(false);
+        }
+        // The old prompt allowed at most one withheld reward; three denial kinds made a triple possible.
+        for (let i = 0; i < 500; i++) {
+            const denials = pickRewardPlan('ate cereal').split('\n').filter(line => /withheld|no reward|refusal/.test(line));
+            expect(denials.length).toBeLessThanOrEqual(1);
         }
         // Long cards stay occasional: a minority of shapes license one, never all.
         expect(FORM_PROFILES.filter(profile => profile.startsWith('OUTBURST SET'))).toHaveLength(3);

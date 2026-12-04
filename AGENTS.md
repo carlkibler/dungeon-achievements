@@ -83,7 +83,7 @@ Serverless web app that generates amusing fake achievements in the style of the 
 - **That brevity pass overcorrected, and the fix is the `OUTBURST SET` shapes.** By 2026-12 every set
   was three ~30-word cards of identical polish: the 45-word ceiling made the AI's signature rants and
   obscure-history side trips impossible. Three of ten `FORM_PROFILES` now license one long card
-  (60-150 words). Haiku 5.5 ignores loose "one card of N words" phrasing and pulls every card to the
+  (70-150 words). Haiku 5.5 ignores loose "one card of N words" phrasing and pulls every card to the
   same middle length; only an ordered plan ("First card: … Second card: …") with a stated minimum
   produced real long cards. It also narrates the plan ("The tangent:") unless told not to.
 - **The AI speaks as "I".** The example line "The System watched all of it." had turned every card
@@ -105,7 +105,8 @@ Serverless web app that generates amusing fake achievements in the style of the 
   `isTenderActivity` (keyword match: grief, illness, recovery, layoff) filters the reward draw. The prompt
   rule alone leaked a "Rewarding this behavior is how … happened. Never again." onto a miscarriage card,
   and a refill coupon onto a sobriety card. False positives cost one sarcastic no-reward; keep it broad.
-  "Died laughing" and similar are excluded as figures of speech.
+  Figures of speech ("died laughing") are stripped before matching, never used as a veto. The gate only
+  covers inputs it recognizes; the prompt's tender clause is the backstop for everything else.
 - **Count refusals by the `declined to log` framing, never by 🚫.** The ban reward kind produces 🚫
   titles on ordinary cards, which once made a refusal regression look real. "Blew up a gnoll camp with
   a homemade bomb" declines ~5% of the time on every prompt version since August.

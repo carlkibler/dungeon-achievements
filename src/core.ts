@@ -270,8 +270,10 @@ Return ONLY valid JSON, without markdown fences or commentary:
   ]
 }
 
-The achievements array must contain exactly three objects. Each achievement must contain exactly
-anchor, title, description, reward_kind, and reward. The three reward_kind values are the three plan lines.`;
+The achievements array must contain exactly three objects, except for the single crisis answer. Each achievement must contain exactly
+anchor, title, description, reward_kind, and reward. The three reward_kind values are the three plan lines.
+When declining, the anchor is a detail of the refusal itself (the censors, the sealed entry, the paperwork),
+never the activity, and the reward plan does not apply: reward_kind is "refusal".`;
 
 // ---------------------------------------------------------------------------
 // Variety knobs
@@ -382,12 +384,14 @@ const TENDER_PATTERN = new RegExp([
     String.raw`\b(funeral|eulogy|ashes|grave|passed away|died|death|grief|grieving|mourning|widow\w*)\b`,
     String.raw`\b(miscarri\w*|stillb\w*|infertility|ivf)\b`,
     String.raw`\b(laid off|layoffs?|lost my job|got fired)\b`,
+    String.raw`\b(abusive|abuser|abused by|(domestic|child|sexual) abuse|dementia|alzheimer\w*|caregiv\w*|had a stroke|surgery|(car(ed|ing) for|look(ed|ing) after) my)\b`,
 ].join('|'), 'i');
-// "died laughing" and friends are figures of speech, not grief.
-const FIGURATIVE_DEATH = /\b(died|death)\s+(laughing|of (embarrassment|laughter|boredom|cringe))\b/i;
+// "Died laughing" and friends are figures of speech, not grief. They are removed before matching rather
+// than vetoing it, so "visited Dad in hospice and died laughing at his joke" still counts as tender.
+const FIGURATIVE_DEATH = /\b(died|death)\s+(laughing|of (embarrassment|laughter|boredom|cringe))\b/gi;
 
 export function isTenderActivity(activity: string): boolean {
-    return TENDER_PATTERN.test(activity) && !FIGURATIVE_DEATH.test(activity);
+    return TENDER_PATTERN.test(activity.replace(FIGURATIVE_DEATH, ''));
 }
 
 const drawFrom = <T,>(pool: T[]): T => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
@@ -396,8 +400,13 @@ const drawFrom = <T,>(pool: T[]): T => pool.splice(Math.floor(Math.random() * po
 export function pickRewardPlan(activity = ''): string {
     const tender = isTenderActivity(activity);
     const kinds = REWARD_KINDS.filter(k => !tender || (!k.harsh && (k.present === 'item' || k.present === 'own'))), openings = [...ITEM_OPENINGS], refusals = [...NO_REWARD_LINES];
+    const isDenial = (k: RewardKind) => k.present === 'none' || k.present === 'never-again';
     return Array.from({ length: 3 }, () => {
         const { kind, present } = drawFrom(kinds);
+        // At most one withheld reward per set, as the prompt has always promised.
+        if (present === 'none' || present === 'never-again') {
+            for (let i = kinds.length - 1; i >= 0; i--) if (isDenial(kinds[i])) kinds.splice(i, 1);
+        }
         if (present === 'item') return `${kind}, opening with "${drawFrom(openings)}"`;
         if (present === 'none') return `${kind}, phrased like "${drawFrom(refusals)}".${TENDER_EXCEPTION}`;
         if (present === 'never-again') return `${kind}, phrased like "${NEVER_AGAIN_LINE}".${TENDER_EXCEPTION}`;

@@ -33,7 +33,8 @@ const ACTIVITIES = [
 const THRESHOLDS = {
     medianWords: 45,        // half the descriptions should be shorter than this
     maxWords: 180,          // a licensed long card tops out near 150; past this is a runaway
-    longSetRatio: 0.15,     // share of sets with a show-stopper card (>= 45 words); shapes give ~30%
+    outburstHitRatio: 0.5,  // OUTBURST SETs whose longest card reaches the shape's own minimum
+    ceilingBreachRatio: 0.1,// cards over 45 words in sets that were not OUTBURST SETs
     firstPersonRatio: 0.5,  // share of sets where the AI says "I"; was 0% before 2026-12
     medianRewardWords: 18,  // punchlines, not descriptions; 15 before ITEM_OPENINGS wrappers added ~3
     topRewardOpenerRatio: 0.25, // no single two-word opening may start more than this share of rewards
@@ -63,6 +64,7 @@ const words = text => text.trim().split(/\s+/).length;
 
 async function generate(activity) {
     const { prompt } = buildPrompt(activity, 'default', [], []);
+    const shape = prompt.match(/^SET SHAPE: (.*)$/m)?.[1] ?? '';
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.OPENROUTER_API_KEY}` },
@@ -73,7 +75,7 @@ async function generate(activity) {
     });
     if (!response.ok) throw new Error(`openrouter ${response.status}`);
     const body = await response.json();
-    return body.choices?.[0]?.message?.content ?? '';
+    return { text: body.choices?.[0]?.message?.content ?? '', shape };
 }
 
 const sets = [];
@@ -83,32 +85,49 @@ let cursor = 0;   // claimed before the await — six workers sharing an index w
 await Promise.all(Array.from({ length: 6 }, async () => {
     for (let i = cursor++; i < SAMPLES; i = cursor++) {
         const activity = ACTIVITIES[i];
-        let achievements = [];
+        let achievements = [], shape = '';
         try {
-            achievements = parseAchievements(await generate(activity)).achievements;
+            const generated = await generate(activity);
+            shape = generated.shape;
+            achievements = parseAchievements(generated.text).achievements;
         } catch { /* counted as malformed below */ }
         if (achievements.length !== 3) { malformed++; if (achievements.length === 0) continue; }
-        sets.push({ activity, achievements });
+        sets.push({ activity, achievements, shape });
     }
 }));
 
 const lengths = sets.flatMap(s => s.achievements.map(a => words(a.description))).sort((a, b) => a - b);
 const at = p => lengths[Math.floor(lengths.length * p)];
 const pithy = sets.filter(s => s.achievements.some(a => !a.description.includes(',') && words(a.description) <= 15));
-const long = sets.filter(s => s.achievements.some(a => words(a.description) >= 45));
+// An outburst counts only if its longest card reaches the minimum its own shape asked for; a 46-word
+// card in a 90-150 shape is a miss, and a 45-word card in an ordinary set is a ceiling breach.
+const outbursts = sets.filter(s => s.shape.startsWith('OUTBURST SET'));
+const outburstHits = outbursts.filter(s => {
+    const min = Number(s.shape.match(/First card:[^.]*?(\d+)-\d+ words/)?.[1] ?? Infinity);
+    return Math.max(...s.achievements.map(a => words(a.description))) >= min;
+});
+const breaches = sets.filter(s => !s.shape.startsWith('OUTBURST SET'))
+    .flatMap(s => s.achievements.filter(a => words(a.description) > 45));
+const ordinaryCards = sets.filter(s => !s.shape.startsWith('OUTBURST SET')).length * 3;
 // The AI is a character, not a logging service. Without this the voice drifted to "The System notes…"
 // on every card and nothing flagged it.
 const firstPerson = sets.filter(s => s.achievements.some(a => /\b(I|I'm|I've|I'd|my|me)\b/.test(a.description)));
 // Prompt example lines get copied verbatim, and a voice rule grows its own tic ("I watched you…").
 const cards = sets.flatMap(s => s.achievements);
 const stockOpeners = cards.filter(a => /^I (watched|observed|logged|reviewed|noted|saw)\b/.test(a.description));
-const rewardLengths = cards.map(a => words(a.reward || '')).sort((a, b) => a - b);
-const medianReward = rewardLengths[Math.floor(rewardLengths.length / 2)];
-const namedCrawler = cards.filter(a => /\bCarl\b|\bthe (man|woman) who\b/i.test(`${a.title} ${a.description} ${a.reward}`));
+// Missing rewards are reported on their own: words('') is 1, and '' would count as a shared opener.
+const rewards = cards.map(a => (a.reward || '').trim()).filter(Boolean);
+const missingRewards = cards.length - rewards.length;
+const rewardLengths = rewards.map(words).sort((a, b) => a - b);
+const medianReward = rewardLengths.length ? rewardLengths[Math.floor(rewardLengths.length / 2)] : 0;
+// Hard-fail only on addressing or labelling the crawler; "the man who invented the toaster" is history.
+const namedCrawler = cards.filter(a => /\bCarl\b|\byou(?:'re| are)? (?:a |the )?(?:man|woman|guy|girl|lady)\b|\b(?:sir|madam|ma'am)\b/i
+    .test(`${a.title} ${a.description} ${a.reward}`));
+const maybeGendered = cards.filter(a => !namedCrawler.includes(a) && /\bthe (man|woman) who\b/i.test(`${a.description} ${a.reward}`));
 const stockTitles = cards.filter(a => /\b(diplomacy|hostage|negotiations?|protocol|jurisprudence|tribunal)\b/i.test(a.title));
 const openerCounts = {};
-for (const a of cards) {
-    const opener = (a.reward || '').toLowerCase().split(/\s+/).slice(0, 2).join(' ');
+for (const reward of rewards) {
+    const opener = reward.toLowerCase().split(/\s+/).slice(0, 2).join(' ');
     openerCounts[opener] = (openerCounts[opener] ?? 0) + 1;
 }
 const [topOpener, topOpenerCount] = Object.entries(openerCounts).sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
@@ -136,8 +155,10 @@ const results = [
     ['longest description', lengths.at(-1), `<= ${THRESHOLDS.maxWords} words`, lengths.at(-1) <= THRESHOLDS.maxWords],
     ['sets with a pithy card', `${pithy.length}/${sets.length}`, `>= ${Math.round(THRESHOLDS.pithySetRatio * 100)}%`,
         pithy.length / sets.length >= THRESHOLDS.pithySetRatio],
-    ['sets with a long card', `${long.length}/${sets.length}`, `>= ${Math.round(THRESHOLDS.longSetRatio * 100)}%`,
-        long.length / sets.length >= THRESHOLDS.longSetRatio],
+    ['outbursts reaching minimum', `${outburstHits.length}/${outbursts.length}`, `>= ${Math.round(THRESHOLDS.outburstHitRatio * 100)}%`,
+        outbursts.length === 0 || outburstHits.length / outbursts.length >= THRESHOLDS.outburstHitRatio],
+    ['ceiling breaches (>45w)', `${breaches.length}/${ordinaryCards}`, `<= ${Math.round(THRESHOLDS.ceilingBreachRatio * 100)}%`,
+        breaches.length / Math.max(ordinaryCards, 1) <= THRESHOLDS.ceilingBreachRatio],
     ['sets in first person', `${firstPerson.length}/${sets.length}`, `>= ${Math.round(THRESHOLDS.firstPersonRatio * 100)}%`,
         firstPerson.length / sets.length >= THRESHOLDS.firstPersonRatio],
     ['stock "I watched" openers', `${stockOpeners.length}/${cards.length}`, `<= ${Math.round(THRESHOLDS.stockOpenerRatio * 100)}%`,
@@ -147,7 +168,8 @@ const results = [
     ['stock bureaucratic titles', `${stockTitles.length}/${cards.length}`, `<= ${Math.round(THRESHOLDS.stockTitleRatio * 100)}%`,
         stockTitles.length / cards.length <= THRESHOLDS.stockTitleRatio],
     ['most common reward opener', `${topOpenerCount}/${cards.length}`, `<= ${Math.round(THRESHOLDS.topRewardOpenerRatio * 100)}% ("${topOpener}")`,
-        topOpenerCount / cards.length <= THRESHOLDS.topRewardOpenerRatio],
+        topOpenerCount / Math.max(rewards.length, 1) <= THRESHOLDS.topRewardOpenerRatio],
+    ['missing rewards', `${missingRewards}/${cards.length}`, 'reported', true],
     ['loot-box rewards', `${boxRewards.length}/${cards.length}`, `<= ${Math.round(THRESHOLDS.boxRewardRatio * 100)}%`,
         boxRewards.length / cards.length <= THRESHOLDS.boxRewardRatio],
     ['titles naming the activity', `${anchored.length}/${cards.length}`, `>= ${Math.round(THRESHOLDS.anchoredTitleRatio * 100)}%`,
@@ -163,6 +185,7 @@ for (const [label, value, want, ok] of results) {
 }
 for (const leak of leaks) console.log(`      leaked title: ${leak.title}`);
 for (const card of namedCrawler) console.log(`      named/gendered: ${card.title} — ${card.description} | ${card.reward}`);
+for (const card of maybeGendered) console.log(`      review ("the man/woman who"): ${card.title} — ${card.description}`);
 
 const failed = results.filter(r => !r[3]);
 if (failed.length) {
