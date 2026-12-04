@@ -623,6 +623,19 @@
             word-spacing: 0.2em;
         }
 
+        /* "New Achievement:" kicker, inside the <h3> so heading navigation reads it too. */
+        .achievement-kicker {
+            font-family: 'Outfit Variable', 'Avenir Next', 'Segoe UI', sans-serif;
+            font-style: normal;
+            font-size: 0.6em;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: var(--c-accent-soft);
+            text-shadow: none;
+            word-spacing: normal;
+            margin-right: 0.4em;
+        }
+
         /* Justified because Justif re-breaks it (see the vendor script in <head>).
            `hyphens: auto` is the fallback for browsers Justif skips, where native
            justification at this measure would open rivers instead of closing them. */
@@ -1940,6 +1953,8 @@
                 await new Promise(r => setTimeout(r, 500));
 
                 currentFraming = data.framing || input;
+                // Refusals and the crisis card (both flagged refused) award nothing, so they get no kicker.
+                if (data.refused) data.achievements.forEach(a => { a.noKicker = true; });
                 displayAchievements(data.achievements, data.notice);
                 // A refusal is a real answer, but it isn't the user's achievement. Keeping it out of
                 // recents also keeps whatever they typed out of LocalStorage.
@@ -2088,6 +2103,14 @@
             rejustifyCards();
         }
 
+        // Shown on cards, in copied text and in images. Presentation only: stored titles stay bare,
+        // so recents and the forbidden-titles list sent to the model never carry it.
+        const KICKER = 'New Achievement:';
+        function displayTitle(ach) {
+            const title = ach?.title ?? '';
+            return ach?.noKicker ? title : `${KICKER} ${title}`;
+        }
+
         // `level` keeps the heading outline legal: achievement titles sit at h3 in the
         // main results, but at h4 inside a Recent entry, which has its own h3.
         function formatAchievement(achievement, level = 3) {
@@ -2100,11 +2123,11 @@
                 ? `<p class="achievement-reward"><span class="sr-only">Reward: </span>${escapeHtml(achievement.reward)}</p>`
                 : '';
             const formattedText = `
-                <h${level} class="achievement-title">${escapeHtml(achievement.title)}</h${level}>
+                <h${level} class="achievement-title">${achievement.noKicker ? '' : `<span class="achievement-kicker">${KICKER}</span>`}${escapeHtml(achievement.title)}</h${level}>
                 <p class="achievement-desc">${escapeHtml(achievement.description)}</p>
                 ${reward}
             `;
-            const copyText = [achievement.title, achievement.description, achievement.reward]
+            const copyText = [displayTitle(achievement), achievement.description, achievement.reward]
                 .filter(part => part && part.trim()).join('\n');
             return { formattedText, copyText };
         }
@@ -2126,10 +2149,10 @@
                 const text = (framingLine ? framingLine + '\n' : '') + ach + '\n' + attribution;
                 return { text, html: escapeHtml(text) };
             }
-            const achText = `${ach.title}\n${ach.description}\n${ach.reward}`;
+            const achText = `${displayTitle(ach)}\n${ach.description}\n${ach.reward}`;
             const text = (framingLine ? framingLine + '\n' : '') + achText + '\n' + attribution;
             const html = (framingLine ? `<p><em>${escapeHtml(framingLine)}</em></p>` : '')
-                + `<p><strong>${escapeHtml(ach.title)}</strong></p>`
+                + `<p><strong>${escapeHtml(displayTitle(ach))}</strong></p>`
                 + `<p>${escapeHtml(ach.description)}</p>`
                 + `<p><em>${escapeHtml(ach.reward)}</em></p>`
                 + `<p><small>${escapeHtml(attribution)}</small></p>`;
@@ -2224,7 +2247,7 @@
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
 
-            const title = typeof ach === 'string' ? ach : (ach?.title ?? '');
+            const title = typeof ach === 'string' ? ach : displayTitle(ach);
             const description = typeof ach === 'string' ? '' : (ach?.description ?? '');
             const reward = typeof ach === 'string' ? '' : (ach?.reward ?? '');
 
@@ -2496,12 +2519,12 @@
             const attribution = '⚔ achievements.carlkibler.com';
             const achLines = achievements.map(ach => {
                 if (typeof ach === 'string') return ach;
-                return `${ach.title}\n${ach.description}\n${ach.reward}`;
+                return `${displayTitle(ach)}\n${ach.description}\n${ach.reward}`;
             }).join('\n\n');
             const text = (framingLine ? framingLine + '\n\n' : '') + achLines + '\n\n' + attribution;
             const htmlAchs = achievements.map(ach => {
                 if (typeof ach === 'string') return `<p>${escapeHtml(ach)}</p>`;
-                return `<p><strong>${escapeHtml(ach.title)}</strong></p>`
+                return `<p><strong>${escapeHtml(displayTitle(ach))}</strong></p>`
                     + `<p>${escapeHtml(ach.description)}</p>`
                     + `<p><em>${escapeHtml(ach.reward)}</em></p>`;
             }).join('<hr>');
