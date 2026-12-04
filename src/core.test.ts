@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
     buildPrompt, buildTriagePrompt, classifyRefusal, CRISIS_ACHIEVEMENTS, DECLINE_CARDS, DECLINE_MOOD,
     DECLINED_FRAMING, DECLINE_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, REWARD_KINDS, ITEM_OPENINGS, NO_REWARD_LINES, NEVER_AGAIN_LINE, isTenderActivity, pickRewardPlan, parseTriage,
-    pickDeclineCards, resolveModelOutput, runWithFallback, SNARK_LEVELS, STYLES, type Achievement, type Provider,
+    pickDeclineCards, resolveModelOutput, runWithFallback, SNARK_LEVELS, STYLES, resolveStyle, type Achievement, type Provider,
 } from './core';
 
 const ok = (name: string): Provider<string> => ({ name, run: async () => `from-${name}` });
@@ -401,6 +401,14 @@ describe('achievement prompt', () => {
             expect(snarkOf(nice)).toMatch(/1\/5|2\/5/);
             expect(snarkOf(buildPrompt('ate cereal for dinner', 'mean', [], []).prompt)).toMatch(/4\/5|5\/5/);
             expect(SNARK_LEVELS).toContain(snarkOf(buildPrompt('ate cereal for dinner', 'pirate', [], []).prompt));
+        }
+    });
+
+    // `style` is client input that also becomes an analytics index; only real keys may pass.
+    it('resolves request styles to real keys only', () => {
+        expect(resolveStyle('pirate')).toBe('pirate');
+        for (const raw of ['constructor', 'toString', 'noir', 42, null, undefined, ['nice']]) {
+            expect(resolveStyle(raw)).toBe('default');
         }
     });
 

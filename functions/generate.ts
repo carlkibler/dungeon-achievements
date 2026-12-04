@@ -3,7 +3,7 @@ import OpenAI from 'openai';
 import { DEFAULT_OPENROUTER_MODEL, openRouterSettings } from '../src/openrouter-settings';
 import { readWorkersAIText } from '../src/workers-ai';
 import {
-    buildPrompt, buildTriagePrompt, parseTriage, resolveModelOutput, runWithFallback,
+    buildPrompt, resolveStyle, buildTriagePrompt, parseTriage, resolveModelOutput, runWithFallback,
     FALLBACK_ACHIEVEMENTS, FALLBACK_MOOD,
     type Achievement, type GenerateRequest, type Outcome, type Provider, type Triage,
 } from '../src/core';
@@ -198,7 +198,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         }
 
         const activityLength = body.activity.trim().length;
-        const style = body.style ?? 'default';
+        const style = resolveStyle(body.style);
         const hasRecentHistory = (body.recentTitles?.length ?? 0) > 0;
 
         const { prompt, mood } = buildPrompt(

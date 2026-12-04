@@ -511,7 +511,7 @@ const SEED_PHRASES = [
 // Each direction describes traits and mechanics, never lines to copy: quoted examples come back
 // verbatim (the old Absurd text's committee of owls opened 4 of 5 sets). Measured per style with
 // `npm run check:style -- --style <key>`. Gentleness and sharpness are also enforced in code, through
-// STYLE_SNARK and the Wholesome reward plan, because the text alone lost to the shared plan.
+// STYLE_TUNING, because the text alone lost to the shared reward plan.
 export const STYLES: Record<string, string> = {
     default: `Pure DCC AI mode. Obey the session voice and snark locks. Sound like a precise system with too much \
 context, not a stand-up comic or project manager. Use ordinary concrete language first; add a dungeon rule, ranking, \
@@ -556,17 +556,28 @@ plan kind, presented as dire gifts or wisdom nobody asked for.`,
 };
 
 // Wholesome and Brutal sit at the ends of the snark dial. With the shared levels, both drifted back to
-// the middle and read like the default voice.
-const STYLE_SNARK: Partial<Record<string, readonly string[]>> = {
-    nice: [
-        "soft, 1/5 — tease the situation, never the crawler; any barb lands on yourself",
-        "warm, 2/5 — at most one gentle jab per set, aimed at the circumstances",
-    ],
-    mean: [
-        "sharp, 4/5 — commit to the least flattering supported interpretation without becoming abusive",
-        "savage, 5/5 — prosecute every choice in the activity with relish; specific evidence, never contempt for who they are",
-    ],
+// the middle and read like the default voice; Wholesome also needs the gentle reward plan, because the
+// shared one served it bans and "Never again" refusals.
+const STYLE_TUNING: Partial<Record<string, { snark?: readonly string[]; gentle?: boolean }>> = {
+    nice: {
+        gentle: true,
+        snark: [
+            "soft, 1/5 — tease the situation, never the crawler; any barb lands on yourself",
+            "warm, 2/5 — at most one gentle jab per set, aimed at the circumstances",
+        ],
+    },
+    mean: {
+        snark: [
+            "sharp, 4/5 — commit to the least flattering supported interpretation without becoming abusive",
+            "savage, 5/5 — prosecute every choice in the activity with relish; specific evidence, never contempt for who they are",
+        ],
+    },
 };
+
+/** A request's style, reduced to a real `STYLES` key. Own keys only: "constructor" is a key of every object. */
+export function resolveStyle(raw: unknown): string {
+    return typeof raw === 'string' && Object.hasOwn(STYLES, raw) ? raw : 'default';
+}
 
 // ---------------------------------------------------------------------------
 // Fallbacks (used when the model errors or returns unparseable output)
@@ -933,13 +944,12 @@ export function buildPrompt(
     recentTitles: unknown,
     recentSnippets: unknown,
 ): { prompt: string; mood: string } {
-    // Own keys only: `style` comes from the request body, and "constructor" is a key of every object.
-    const styleKey = Object.hasOwn(STYLES, style) ? style : 'default';
-    const styleInstruction = STYLES[styleKey];
+    const styleKey = resolveStyle(style);
+    const tuning = STYLE_TUNING[styleKey] ?? {};
     const mood = pickRandom(MOODS);
-    const snark = pickRandom(STYLE_SNARK[styleKey] ?? SNARK_LEVELS);
+    const snark = pickRandom(tuning.snark ?? SNARK_LEVELS);
     const formProfile = pickRandom(FORM_PROFILES).replace('{{OUTBURST_PREMISE}}', pickRandom(OUTBURST_PREMISES));
-    const rewardPlan = pickRewardPlan(activity, styleKey === 'nice');
+    const rewardPlan = pickRewardPlan(activity, tuning.gentle);
     const seedPhrase = pickRandom(SEED_PHRASES);
     const forbiddenBlock = buildForbiddenBlock(recentTitles, recentSnippets);
     const prompt = BASE_TEMPLATE
@@ -949,7 +959,7 @@ export function buildPrompt(
         .replace('{{REWARD_PLAN}}', rewardPlan)
         .replace('{{FORBIDDEN_BLOCK}}', forbiddenBlock)
         .replace('{{SEED_PHRASE}}', seedPhrase)
-        .replace('{{STYLE_INSTRUCTION}}', styleInstruction)
+        .replace('{{STYLE_INSTRUCTION}}', STYLES[styleKey])
         .replace('{{ACTIVITY}}', activity);
     return { prompt, mood };
 }

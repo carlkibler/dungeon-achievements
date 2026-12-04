@@ -14,7 +14,7 @@ import { createServer, IncomingMessage, ServerResponse } from 'http';
 import OpenAI from 'openai';
 import { DEFAULT_OPENROUTER_MODEL, openRouterSettings } from './src/openrouter-settings';
 import {
-    buildPrompt, buildTriagePrompt, parseTriage, resolveModelOutput,
+    buildPrompt, resolveStyle, buildTriagePrompt, parseTriage, resolveModelOutput,
     FALLBACK_ACHIEVEMENTS, FALLBACK_MOOD, type GenerateRequest, type Triage,
 } from './src/core';
 
@@ -92,7 +92,7 @@ const server = createServer(async (req, res) => {
             return;
         }
 
-        const style = body.style ?? 'default';
+        const style = resolveStyle(body.style);
         const { prompt, mood } = buildPrompt(
             body.activity.trim(),
             style,

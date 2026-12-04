@@ -57,8 +57,8 @@ trolling System AI from *Dungeon Crawler Carl*, with copy, image export, and Loc
   never quotable lines: the old Absurd text's committee of owls opened 4 of 5 sets. The template says the
   style sets the register of every title, description and reward and beats mood/snark, but never the
   reward kinds, length, safety or tender rules. Wholesome lost to the shared plan (bans, a cursed pillow,
-  "Never again"), so `nice` draws the gentle reward plan and its own soft `STYLE_SNARK`; Brutal draws
-  4/5–5/5. Measure one voice with `npm run check:style -- --style <key> --dump <file>` and read the dump.
+  "Never again"), so `nice` draws the gentle reward plan and its own soft snark; Brutal draws 4/5–5/5
+  (both in `STYLE_TUNING`; `resolveStyle` keeps unknown styles out of prompts and analytics). Measure one voice with `npm run check:style -- --style <key> --dump <file>` and read the dump.
   2026-12-03 (n=10 each): all styles median 27–38 words; Corporate and Bard sit at 3–4/10 first person,
   which their registers explain; the pithy card stays the shared open problem.
 - **`prompts/` is not loaded.** It is an old reference snapshot, not kept in sync

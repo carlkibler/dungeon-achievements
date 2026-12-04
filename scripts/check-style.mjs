@@ -13,6 +13,7 @@
 // FORM_PROFILES, or the LENGTH block, and paste the summary into the commit message.
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { buildPrompt, parseAchievements, STYLES } from '../src/core.ts';
 import { DEFAULT_OPENROUTER_MODEL, openRouterSettings } from '../src/openrouter-settings.ts';
 
@@ -47,12 +48,15 @@ const THRESHOLDS = {
     malformedRatio: 0.1,    // share of responses that do not yield three usable achievements
 };
 
-const argN = process.argv.indexOf('-n');
-const SAMPLES = argN > -1 ? Math.min(Number(process.argv[argN + 1]) || 16, ACTIVITIES.length) : 16;
-const flag = name => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : undefined; };
-const STYLE = flag('--style') ?? 'default';
-const DUMP = flag('--dump');
-if (!(STYLE in STYLES)) {
+const { values: args } = parseArgs({ options: {
+    n: { type: 'string', short: 'n', default: '16' },
+    style: { type: 'string', default: 'default' },
+    dump: { type: 'string' },
+} });
+const SAMPLES = Math.min(Number(args.n) || 16, ACTIVITIES.length);
+const STYLE = args.style;
+const DUMP = args.dump;
+if (!Object.hasOwn(STYLES, STYLE)) {
     console.error(`unknown --style ${STYLE}; one of: ${Object.keys(STYLES).join(', ')}`);
     process.exit(2);
 }
