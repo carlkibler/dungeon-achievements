@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     buildPrompt, buildTriagePrompt, classifyRefusal, CRISIS_ACHIEVEMENTS, DECLINE_CARDS, DECLINE_MOOD,
-    DECLINED_FRAMING, DECLINE_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, REWARD_KINDS, ITEM_OPENINGS, NO_REWARD_LINES, pickRewardPlan, parseTriage,
+    DECLINED_FRAMING, DECLINE_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, REWARD_KINDS, ITEM_OPENINGS, NO_REWARD_LINES, NEVER_AGAIN_LINE, isTenderActivity, pickRewardPlan, parseTriage,
     pickDeclineCards, resolveModelOutput, runWithFallback, SNARK_LEVELS, type Achievement, type Provider,
 } from './core';
 
@@ -351,14 +351,28 @@ describe('achievement prompt', () => {
             const kinds = plan.map(entry => REWARD_KINDS.find(k => entry.startsWith(k.kind)));
             expect(kinds.every(Boolean)).toBe(true);
             expect(new Set(kinds).size).toBe(3);
-            const phrasings = plan.map(entry => entry.match(/"(.*)"$/)?.[1]).filter(Boolean);
+            const phrasings = plan.map(entry => entry.match(/"(.*)"/)?.[1]).filter(Boolean);
             expect(new Set(phrasings).size).toBe(phrasings.length);
             plan.forEach((entry, n) => {
                 const pool = kinds[n]!.present === 'item' ? ITEM_OPENINGS
-                    : kinds[n]!.present === 'none' ? NO_REWARD_LINES : null;
-                if (pool) expect(pool.some(line => entry.endsWith(`"${line}"`))).toBe(true);
-                else expect(entry).not.toMatch(/"$/);
+                    : kinds[n]!.present === 'none' ? NO_REWARD_LINES
+                    : kinds[n]!.present === 'never-again' ? [NEVER_AGAIN_LINE] : null;
+                if (pool) expect(pool.some(line => entry.includes(`"${line}"`))).toBe(true);
+                else expect(entry).toBe(kinds[n]!.kind);
+                // A refusal on a grief or illness card is the worst thing this site can serve.
+                if (kinds[n]!.present === 'none' || kinds[n]!.present === 'never-again') expect(entry).toMatch(/grief, illness/);
             });
+        }
+        // The prompt's tender exception leaked a "never again" refusal onto a miscarriage and a
+        // six-months-clean card. Tender activities never get a refusal kind drawn at all.
+        for (const activity of ['had a miscarriage', 'six months clean', 'one year sober', 'scattered my dad\'s ashes',
+            'finished my last round of chemo', 'visited my mom in hospice', 'got laid off today', 'my dog died']) {
+            expect(isTenderActivity(activity)).toBe(true);
+            for (let i = 0; i < 40; i++) expect(pickRewardPlan(activity)).not.toMatch(/withheld|no reward|refusal|debuff|terrible terms|ban/);
+        }
+        for (const activity of ['cleaned the entire kitchen', 'killed a goblin with a frying pan', 'murdered that test',
+            'died laughing at karaoke', 'microwaved fish at the office']) {
+            expect(isTenderActivity(activity)).toBe(false);
         }
         // Long cards stay occasional: a minority of shapes license one, never all.
         expect(FORM_PROFILES.filter(profile => profile.startsWith('OUTBURST SET'))).toHaveLength(3);

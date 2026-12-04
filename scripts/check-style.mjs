@@ -35,7 +35,7 @@ const THRESHOLDS = {
     maxWords: 180,          // a licensed long card tops out near 150; past this is a runaway
     longSetRatio: 0.15,     // share of sets with a show-stopper card (>= 45 words); shapes give ~30%
     firstPersonRatio: 0.5,  // share of sets where the AI says "I"; was 0% before 2026-12
-    medianRewardWords: 15,  // rewards are punchlines, not second descriptions
+    medianRewardWords: 18,  // punchlines, not descriptions; 15 before ITEM_OPENINGS wrappers added ~3
     topRewardOpenerRatio: 0.25, // no single two-word opening may start more than this share of rewards
     boxRewardRatio: 0.3,    // rewards that are loot boxes; was 82% before per-set reward plans
     anchoredTitleRatio: 0.35,// titles sharing a word with activity or description; abstract era 19%, anchored ~45%

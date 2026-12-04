@@ -101,6 +101,11 @@ Serverless web app that generates amusing fake achievements in the style of the 
   Item rewards open with a phrasing drawn from `ITEM_OPENINGS` ("You are awarded…", "Loot acquired:…")
   and refusals use `NO_REWARD_LINES`, so a set never presents two rewards the same way. These quoted
   lines are meant to be copied, unlike the prompt's examples elsewhere.
+- **Tender activities never get a refusal or harsh reward kind, and that is enforced in code.**
+  `isTenderActivity` (keyword match: grief, illness, recovery, layoff) filters the reward draw. The prompt
+  rule alone leaked a "Rewarding this behavior is how … happened. Never again." onto a miscarriage card,
+  and a refill coupon onto a sobriety card. False positives cost one sarcastic no-reward; keep it broad.
+  "Died laughing" and similar are excluded as figures of speech.
 - **Count refusals by the `declined to log` framing, never by 🚫.** The ban reward kind produces 🚫
   titles on ordinary cards, which once made a refusal regression look real. "Blew up a gnoll camp with
   a homemade bomb" declines ~5% of the time on every prompt version since August.
