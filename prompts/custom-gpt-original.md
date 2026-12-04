@@ -1,6 +1,6 @@
 # Original Custom GPT Prompt
 
-This is the prompt from Carl's original ChatGPT Custom GPT for Dungeon Achievements. Preserved verbatim as a reference / source of ideas. Not loaded at runtime — see `functions/generate.ts` for the active prompt.
+This is the prompt from Carl's original ChatGPT Custom GPT for Dungeon Achievements. Preserved verbatim as a reference / source of ideas. Not loaded at runtime — see `BASE_TEMPLATE` in `src/core.ts` for the active prompt.
 
 ---
 

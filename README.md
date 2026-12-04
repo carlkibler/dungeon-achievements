@@ -22,7 +22,7 @@ Book eight, *A Parade of Horribles*, landed in 2026.
 
 ## Run your own copy
 
-You need [Node](https://nodejs.org/) 22 or newer (wrangler requires it), a free [Cloudflare account](https://dash.cloudflare.com/sign-up), and an [OpenRouter API key](https://openrouter.ai/keys) (pay-as-you-go, ~$0.001 per generation). You can skip OpenRouter entirely — see [Workers AI](#use-cloudflare-workers-ai-instead-of-openrouter) below.
+You need [Node](https://nodejs.org/) 22 or newer (wrangler requires it), a free [Cloudflare account](https://dash.cloudflare.com/sign-up), and an [OpenRouter API key](https://openrouter.ai/keys) (pay-as-you-go, about $0.0005 per generation). You can skip OpenRouter entirely — see [Workers AI](#use-cloudflare-workers-ai-instead-of-openrouter) below.
 
 **1. Clone and install**
 
@@ -53,6 +53,8 @@ npx wrangler pages secret put OPENROUTER_API_KEY  # paste your sk-or-... key
 npm run deploy
 ```
 
+`wrangler.toml` binds a KV namespace (`REVIEW_CAPTURE`) by an ID that belongs to my account, so your first deploy will fail on it. Either delete the `[[kv_namespaces]]` block and set `REVIEW_CAPTURE_ENABLED = "false"`, or create your own with `npx wrangler kv namespace create REVIEW_CAPTURE` and paste its ID. The `[ai]` (Workers AI) and `ANALYTICS` (Analytics Engine) bindings need no setup.
+
 Wrangler prints your `.pages.dev` URL. Add a custom domain in the Cloudflare dashboard under **Workers & Pages → your project → Custom domains**.
 
 > Deploying from CI instead? Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment and skip `wrangler login`. The token needs **Cloudflare Pages: Edit**.
@@ -69,8 +71,11 @@ If you publish your own copy, change these so it doesn't claim to be mine:
 | `public/index.html` JSON-LD | `url`, `@id`s, and the `author` name |
 | `public/index.html` footer | The colophon paragraph — attribution and repo link |
 | `public/robots.txt`, `public/sitemap.xml` | Your domain |
+| `public/index.html` Ko-fi links | The footer tip paragraph and the `#tipNudge` line under results both point at my Ko-fi. Change or delete them |
+| `public/llms.txt` | Site, author, and source URLs |
 | `public/og.png` | Your own 1200×630 social card |
-| `wrangler.toml` | `name` (the Pages project name) |
+| `wrangler.toml` | `name` (the Pages project name) and the `REVIEW_CAPTURE` KV ID (see above) |
+| `monitoring/` | Optional. `SITE` in `worker.ts` and `account_id` in `wrangler.toml` are mine |
 
 Keep the "unofficial fan project" disclaimer. *Dungeon Crawler Carl* is Matt Dinniman's, and a fan project should say so plainly.
 
@@ -78,7 +83,17 @@ Keep the "unofficial fan project" disclaimer. *Dungeon Crawler Carl* is Matt Din
 
 ## How it works, and the one thing to watch
 
-`POST /generate` takes `{ activity, style?, recentTitles? }` and returns three achievements, each with a title, a description, and a reward (one, when it answers a crisis — see below). Variety is server-side: every request rolls a mood and a seed phrase, and recent titles become a forbidden-words list so the AI stops reaching for the same jokes.
+`POST /generate` takes `{ activity, style?, recentTitles?, recentSnippets? }` (`activity` up to 500 characters) and returns:
+
+```json
+{ "achievements": [{ "title": "…", "description": "…", "reward": "…" }],
+  "mood": "…", "framing": "…", "degraded": false, "refused": false,
+  "notice": null, "timestamp": "…" }
+```
+
+That is three achievements, or one when it answers a crisis (see below). Variety is server-side: every request rolls a mood and a seed phrase, and recent titles become a forbidden-words list so the AI stops reaching for the same jokes. The frontend adds a "New Achievement:" prefix to each title on screen, in copied text, and in exported images; the API returns titles without it.
+
+The endpoint is same-origin only: a browser `POST` whose `Origin` is another site gets `403` before any model call, so other pages can't spend your budget from their visitors' browsers. Requests with no `Origin` (curl, servers) are unaffected. A missing, empty, or over-long `activity` gets `400`.
 
 Generation tries three providers in order:
 
@@ -95,6 +110,10 @@ curl -s -X POST https://your-site.example/generate \
   -H 'content-type: application/json' \
   -d '{"activity":"canary"}' | jq .degraded    # want: false
 ```
+
+`GET /health` checks the deployed OpenRouter key without generating anything: HTTP 200 with
+`"status": "healthy"`, or 503 with `"degraded"` if the key is missing, invalid, expired, or out of
+spending limit. Without an OpenRouter key (the Workers AI setup below) it always reports degraded.
 
 The live site uses an hourly Cloudflare Worker in `monitoring/` to check production
 `/health`. This validates the deployed OpenRouter key and its spending limit through
@@ -156,7 +175,7 @@ The site is built to work with a keyboard and a screen reader, and `npm run chec
 
 - Skip link, `<main>` landmark, and a heading outline with no skipped levels
 - Focus moves to the results heading when achievements arrive, so a keyboard user isn't stranded on the Generate button
-- The style picker is an ARIA radiogroup: one Tab stop, arrow keys to move
+- The style picker is a native `<select>` with a visible label and focus ring
 - One polite live region announces progress, results, and copies; the loading animation is `aria-hidden` so its rotating text can't interrupt on a loop
 - Action buttons carry unique labels naming their achievement, instead of a dozen identical "Copy"s
 - Visible focus rings, WCAG AA contrast throughout, `prefers-reduced-motion` respected
@@ -175,7 +194,7 @@ OPENROUTER_API_KEY=sk-or-... npm run serve:node
 # POST http://localhost:8787/generate
 ```
 
-It shares the generation logic in `src/core.ts` with the Pages Function, but it is **an API server only** — it answers `POST /generate` and nothing else. `GET /` returns a JSON 404. To use the frontend against it, serve `public/` with any static server and point `API_BASE` in `index.html` at this port.
+It shares the generation logic in `src/core.ts` with the Pages Function, but it is **an API server only** — it answers `POST /generate` and nothing else. `GET /` returns a JSON 404. To use the frontend against it, serve `public/` with any static server and point `API_BASE` in `index.html` (currently `window.location.origin`) at this port; this server sends permissive CORS headers. Set `PORT` to change the port.
 
 It also **does not implement the Workers AI fallback or the `degraded` flag** — those live in the Pages Function. If you deploy this way, you lose the outage signal described above.
 
@@ -183,18 +202,18 @@ It also **does not implement the Workers AI fallback or the `degraded` flag** �
 
 ## Use Cloudflare Workers AI instead of OpenRouter
 
-If you want zero external API keys, Cloudflare's built-in AI works out of the box. Add an AI binding to `wrangler.toml`:
+If you want zero external API keys, Cloudflare's built-in AI works out of the box. `wrangler.toml` already carries the binding:
 
 ```toml
 [ai]
 binding = "AI"
 ```
 
-Then deploy without setting `OPENROUTER_API_KEY`. The function falls back to `@cf/meta/llama-3.3-70b-instruct-fp8-fast` automatically. To choose a different model, set `CF_AI_MODEL` as a Pages secret.
+Deploy without setting `OPENROUTER_API_KEY`. The function uses `@cf/meta/llama-3.3-70b-instruct-fp8-fast` automatically; set `CF_AI_MODEL` to choose another. The parallel triage call needs OpenRouter, so without a key refusals rely on the generator alone.
 
 Workers AI has a free tier (10,000 neurons/day) and charges per use beyond that. Note that the **Workers Free plan cannot use premium models** — those return an availability error rather than falling back, so check the [model catalog](https://developers.cloudflare.com/workers-ai/models/) before switching.
 
-Model slugs rot. Both providers have retired one out from under this project, and the symptom is generic-sounding output rather than an error — the fallback chain hides it. Watch the `degraded` flag (below) rather than trusting uptime.
+Model slugs rot. Both providers have retired one out from under this project, and the symptom is generic-sounding output rather than an error — the fallback chain hides it. Watch the `degraded` flag (above) rather than trusting uptime.
 
 ---
 
@@ -210,9 +229,13 @@ Model slugs rot. Both providers have retired one out from under this project, an
 | `npm run check:a11y` | axe-core + keyboard/focus + reflow (needs `npm run dev` running) |
 | `npm run check:vendor` | Confirms `public/vendor/` matches the pinned package |
 | `npm run vendor:justif` | Re-copies Justif from `node_modules` into `public/vendor/` |
-| `npm run analytics` | Print a usage report (requires `CF_ACCOUNT_ID` in `.env`) |
+| `npm run check:style` | Samples live generations and measures card length and voice (costs API calls) |
+| `npm run check:triage` | Runs the triage verdict battery against the live model (costs API calls) |
+| `npm run serve:node` | API-only Node server on :8787 (see above) |
+| `npm run analytics` | Print a usage report (needs `CF_ACCOUNT_ID` and `DA_CF_TOKEN` in `.env`; see `.env.example`) |
+| `npm run provision-token` | Create or rotate the analytics-read token into `.env` (needs `CLOUDFLARE_API_MGMT_TOKEN`) |
 
-`make` wraps the same things (`make dev`, `make deploy`, `make seo`, `make a11y`, `make vendor`, `make help`).
+`make` wraps most of these (`make dev`, `make deploy`, `make secret`, `make typecheck`, `make seo`, `make a11y`, `make style`, `make triage`, `make vendor`, `make help`).
 
 `check:a11y` needs a browser binary once: `npx playwright install chromium`.
 
@@ -249,14 +272,13 @@ export const STYLES: Record<string, string> = {
 };
 ```
 
-**`public/index.html`** — add a pill button with a matching `data-style`. The picker is an ARIA radiogroup, so the extra attributes aren't optional: `tabindex="-1"` keeps the group to a single Tab stop, and the emoji is hidden so a screen reader announces "Noir" rather than "cloud with rain Noir".
+**`public/index.html`** — add an `<option>` to `#styleSelect` whose `value` matches the key:
 
 ```html
-<button type="button" class="style-pill" role="radio" aria-checked="false" tabindex="-1"
-        data-style="noir"><span aria-hidden="true">🌧️</span> Noir</button>
+<option value="noir">Noir</option>
 ```
 
-`npm run check:a11y` will catch it if you forget.
+An unknown style quietly falls back to the default voice, so check that the two spellings agree.
 
 ---
 
@@ -264,21 +286,32 @@ export const STYLES: Record<string, string> = {
 
 ```
 src/
-  core.ts              Pure generation logic — prompts, moods, styles, parsing
+  core.ts              Pure generation logic — prompts, moods, styles, triage, parsing
   core.test.ts         Unit tests for the provider fallback chain and parsing
+  openrouter-settings.ts  Default model and per-model request settings
+  workers-ai.ts        Reads Workers AI's inconsistent response shapes
+  request-source.ts    user / healthcheck / manual traffic labels
 functions/
-  generate.ts          Cloudflare Pages Function (thin adapter over src/core.ts)
+  generate.ts          POST /generate (thin adapter over src/core.ts)
+  health.ts            GET /health — credential-only check, no model calls
 server.ts              Node.js HTTP adapter (same core, no CF dependency)
+tests/                 Adapter, /health, and monitor tests (outside functions/ on purpose)
+monitoring/            Hourly canary Worker and its README
 public/
   index.html           Entire frontend — HTML, CSS, JS, no build step
   fonts/               Self-hosted woff2 fonts (no CDN requests)
   vendor/justif/       Vendored Justif build — TeX line breaking for justified prose
   og.png               1200x630 social card
+  favicon.svg          Tab icon
+  llms.txt             Plain-text summary for AI crawlers
+  _headers             Cache rules
   robots.txt           Crawl rules; points at the sitemap
   sitemap.xml          One URL, for search engines
 scripts/
   check-seo.mjs        Guards metadata, DCC keywords, FAQ/JSON-LD sync
   check-a11y.mjs       axe-core + keyboard/focus + reflow checks
+  check-style.mjs      Samples live generations, measures length and voice
+  check-triage.mjs     Triage verdict battery against the live model
   check-deps-age.js    Refuses dependencies published in the last 14 days
   check-vendor.mjs     Fails if public/vendor/ drifts from the pinned package
   analytics-report.js  CLI analytics dashboard
@@ -286,7 +319,8 @@ scripts/
 corpus/                Local only (gitignored): DCC achievements used to tune the prompt
 prompts/               Reference snapshots — NOT loaded at runtime
 docs/                  Design notes and prompt-refinement history
-.dev.vars.example      Template for local secrets
+.dev.vars.example      Template for local secrets (app + deploy token)
+.env.example           Template for analytics and monitoring credentials
 wrangler.toml          Cloudflare Pages config
 ```
 
@@ -312,7 +346,7 @@ Two things to know before you touch it:
 Running this for personal use is nearly free.
 
 - **Cloudflare Pages hosting:** free tier
-- **OpenRouter (Claude Haiku 5.5, the default, with reasoning disabled):** measured ~$0.00054 per generation including triage — 1,000 uses ≈ $0.54. Token rates are $0.10/M input and $0.50/M output for prompts up to 100K tokens.
+- **OpenRouter (Claude Haiku 5.5, the default, with reasoning disabled):** measured ~$0.00054 per generation including triage — 1,000 uses ≈ $0.54, the "about fifty cents per thousand" in the site's colophon. Token rates are $0.10/M input and $0.50/M output for prompts up to 100K tokens.
 - **Cloudflare Workers AI:** free up to 10k neurons/day, ~$0.01 per 1k after
 
 There are no accounts. Recent successful generations live in the visitor's browser via LocalStorage.

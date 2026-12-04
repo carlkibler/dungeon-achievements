@@ -1,5 +1,7 @@
 # DCC prompt refinement
 
+> **Status (2026-12-03):** dated notes from the pre-December prompt work. The variation counts below are superseded: `src/core.ts` now has 7 moods, 5 snark levels and 10 `FORM_PROFILES` (three are long-card `OUTBURST SET` shapes), and the 45-word ceiling, `REWARD_KINDS` and tender reward filtering came later. See `AGENTS.md` for current measurements.
+
 The prompt should reproduce the achievement system's mechanics, not merely its profanity. The stable
 pattern is: observe a precise trigger, make a hostile inference, take an optional tangent, then make
 the reward another punchline.

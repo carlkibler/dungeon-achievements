@@ -62,7 +62,7 @@ secret:
 	npx wrangler pages secret put OPENROUTER_API_KEY
 
 typecheck:
-	npx tsc --noEmit
+	npm run typecheck
 
 open:
-	open https://dungeon-achievements.pages.dev
+	open https://achievements.carlkibler.com

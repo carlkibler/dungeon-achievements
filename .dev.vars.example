@@ -12,6 +12,9 @@ OPENROUTER_MODEL=anthropic/claude-haiku-5.5
 # Defaults to OPENROUTER_MODEL. Any cheap, fast instruct model works.
 # OPENROUTER_TRIAGE_MODEL=anthropic/claude-haiku-5.5
 
+# Optional: Workers AI fallback model (default: @cf/meta/llama-3.3-70b-instruct-fp8-fast)
+# CF_AI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast
+
 # Optional: deploy token used by `make deploy`, needs Cloudflare Pages: Edit.
 # Only needed if you deploy with a scoped token instead of `wrangler login`
 # (which is what plain `npm run deploy` uses).

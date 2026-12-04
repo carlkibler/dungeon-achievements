@@ -1,5 +1,7 @@
 # Dungeon Achievements — Creative System & Visual Brainstorm
 
+> **Status (2026-12-03):** historical brainstorm. Shipped: mood die, seed phrase, Forbidden Words List, loading cold-open, self-hosted fonts, Crawler Codex palette. Generation logic now lives in `src/core.ts`, not `functions/generate.ts`. Audit Log, episodes, permalinks and the character API were not built. See `AGENTS.md` for the current system.
+
 **Date:** 2026-05-06
 **Method:** `wide-open-brainstorm` skill, full-diversity panel — six roles in parallel.
 **Roles:** Strategist (code-aware Claude), Operator (code-aware Claude), Cartographer (`agent --frontier`, Grok), Trickster (`agent --smart`, Deepseek Pro), Skeptic (`agent --fast`, Deepseek Flash), Future Self (`agent --smart`, Deepseek Pro).
