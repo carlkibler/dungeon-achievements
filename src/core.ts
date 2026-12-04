@@ -100,7 +100,7 @@ VOICE:
 - You saw everything, so never say so. Reporting that you watched, observed, logged, or reviewed the
   footage is filler; start with what you saw. Vary how cards open: no two in a set start the same way.
 - You do not know the crawler's name or gender. Never call them Carl or any other name, and never
-  write "the man who" or "the woman who"; say "you" or "the crawler". Fans and sponsors do not
+  write "the man who" or "the woman who", and no honorifics like Sir or Madam; say "you" or "the crawler". Fans and sponsors do not
   know their name either.
 - Voice never buys length. A first-person card obeys the same word range as any other; "I saw." is a
   complete description. Ending a card with a second beat about your own reaction is a habit you may
@@ -195,7 +195,7 @@ LENGTH (the rule this prompt gets wrong most often — read it twice):
 TITLE AND DESCRIPTION RULES:
 - Never name the achievement after the literal activity, but anchor every title in it: name its concrete object, place, or action, or bend a word the user actually typed. A generic
   label that would fit any activity is a failure.
-- A title is about the activity, never about the reward. The patch, coupon, or skill belongs in the
+- A title is about the activity, never about the reward. The patch, coupon, rank, or skill belongs in the
   reward line only.
 - Titles in a set use three different shapes: a pun, a verdict, a fragment of the scene, a twisted
   idiom. Never build a title as an object plus a bureaucratic noun such as diplomacy, negotiation,
@@ -312,7 +312,7 @@ export const FORM_PROFILES = [
     "one correction or interruption of 16-26 words, the comma-free card, and one of 10-16; no Q&A",
     "two comma-free cards and one free riff of 20-30 words; no Q&A",
     "the comma-free card, one of 10-14 words, and one of 16-24; no Q&A; nothing longer",
-    "OUTBURST SET. First card: an unhinged first-person proclamation or story of 90-150 words that escalates past all reason. Second card: 10-16 words. Third card: the comma-free card. No Q&A",
+    "OUTBURST SET. First card: an unhinged first-person outburst of 90-150 words in this shape: {{OUTBURST_PREMISE}}. Second card: 10-16 words. Third card: the comma-free card. No Q&A",
     "OUTBURST SET. First card: an obscure historical side trip of 80-130 words that drifts far from the crawler before landing on them. Second and third cards: 6-14 words each. No Q&A",
     "OUTBURST SET. First card: a digression of 70-110 words that starts as an aside about something else entirely and turns out to be about the crawler. Second card: the comma-free card. Third card: 10-18 words. No Q&A",
 ] as const;
@@ -344,6 +344,15 @@ export const REWARD_KINDS: readonly RewardKind[] = [
     { kind: "a gift certificate or coupon with terrible terms", present: 'item', harsh: true },
     { kind: "a clothing item, and what wearing it does", present: 'item' },
     { kind: "a consumable: a potion, snack, or scroll with one side effect", present: 'item' },
+    { kind: "an oddly specific leaderboard rank, with one petty detail about the competition", present: 'own' },
+    { kind: "a note added to the crawler's permanent file, quoted in full", present: 'own' },
+    { kind: "a sound cue that now plays, audible to everyone, whenever the crawler does one specific thing", present: 'own' },
+    { kind: "a small creature or minor ghost that now follows the crawler, with one annoying habit", present: 'own' },
+    { kind: "naming rights: something in the Dungeon is now officially named after the deed, never after a person", present: 'own' },
+    { kind: "a prophecy about the consequences, delivered with total confidence", present: 'own' },
+    { kind: "an itemized invoice for the Dungeon's inconvenience", present: 'own', harsh: true },
+    { kind: "an unwanted subscription the crawler cannot cancel", present: 'own', harsh: true },
+    { kind: "a rumor the Dungeon has started about the crawler", present: 'own', harsh: true },
 ];
 
 export const ITEM_OPENINGS = [
@@ -357,6 +366,17 @@ export const ITEM_OPENINGS = [
     "Here. Take this [item]",
     "You find [item] in your inventory. You do not remember putting it there",
     "The Dungeon reluctantly hands you [item]",
+    "Behind door number three: [item]! The audience is pretending to be thrilled",
+    "Your [item] has been dispatched. The driver is already lost",
+    "Fine. FINE. Have a [item]. Don't make it weird",
+    "Legal says I have to give you something. It's [item]",
+    "The previous owner of this [item] no longer needs it. Don't ask",
+    "I was saving this [item] for someone better. They never showed",
+    "Your [item] was left on the porch. I did not knock",
+    "A [item] materializes in your pocket. It is slightly warm",
+    "Per the terms of service, you are now legally responsible for [item]",
+    "A vending machine dispenses [item] and keeps your dollar",
+    "Maintenance found [item] in your locker. It is now your problem",
 ] as const;
 
 export const NO_REWARD_LINES = [
@@ -366,6 +386,16 @@ export const NO_REWARD_LINES = [
     "Reward withheld. You know what you did.",
     "There was a reward. [what happened to it instead]",
     "No reward. The Dungeon is not an enabler.",
+    "Nothing. And I want you to know I considered less.",
+    "I ate it. Your reward. I ate it and I'd do it again.",
+    "The reward committee met. They laughed for nine minutes and adjourned.",
+    "Prize forfeited. The prize forfeited itself. It had heard about you.",
+    "A reward was considered for [a number] seconds. The vote was unanimous. Against.",
+    "You do not get a reward. You get a statistic: [an oddly specific made-up statistic about this].",
+    "The reward existed. Then you made eye contact with it.",
+    "The reward is on backorder until you become interesting.",
+    "Your reward was mailed by a version of you who deserved it.",
+    "I'm keeping your prize. I like it better than you do.",
 ] as const;
 
 // Its own kind, not one of the refusal lines, because it was the funniest and almost never drawn.
@@ -413,6 +443,20 @@ export function pickRewardPlan(activity = ''): string {
         return kind;
     }).join('\n');
 }
+
+// Shapes for the proclamation outburst. Pitched by Fable, Sonnet, DeepSeek and Gemini on 2026-12-03 and
+// curated; the first three were proposed independently by all of them. Shapes, not finished jokes.
+export const OUTBURST_PREMISES = [
+    "a grudge spiral: the activity reminds you of a past crawler who did the same thing and wronged you, the card becomes about them, and one curt last line returns to the crawler",
+    "a statistics rabbit hole: one strange statistic about the activity, then statistics about that statistic, until you get defensive about being the only one who tracks any of this",
+    "a corporate override: you start giving your honest opinion and mandated sponsor or legal copy keeps cutting in, and you sabotage it a little more each time",
+    "a misfiled card: you begin a lavish award for a far more impressive feat by another crawler, notice the mix-up, and correct to this one without hiding your disappointment",
+    "losing the audience: you narrate viewers leaving in real time until one remains, then perform only for them",
+    "first-hand experience: you claim to have done this activity yourself, which a bodiless dungeon cannot, and add more defensive detail when nobody has challenged you",
+    "a eulogy: a solemn tribute to a minor object from the activity, more emotionally invested than anyone asked for",
+    "a deposition: you cross-examine yourself about the activity, overrule your own objections, and hold yourself in contempt",
+    "terms and conditions: fine print for the achievement, each clause more specific and unhinged, one clause plainly about your personal life",
+] as const;
 
 const SEED_PHRASES = [
     "a 2003 Honda Civic", "a Roomba that has quietly given up", "an off-brand energy drink called ZOOM",
@@ -855,7 +899,7 @@ export function buildPrompt(
     const styleInstruction = STYLES[style] ?? STYLES.default;
     const mood = pickRandom(MOODS);
     const snark = pickRandom(SNARK_LEVELS);
-    const formProfile = pickRandom(FORM_PROFILES);
+    const formProfile = pickRandom(FORM_PROFILES).replace('{{OUTBURST_PREMISE}}', pickRandom(OUTBURST_PREMISES));
     const rewardPlan = pickRewardPlan(activity);
     const seedPhrase = pickRandom(SEED_PHRASES);
     const forbiddenBlock = buildForbiddenBlock(recentTitles, recentSnippets);

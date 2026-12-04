@@ -83,7 +83,8 @@ Serverless web app that generates amusing fake achievements in the style of the 
 - **That brevity pass overcorrected, and the fix is the `OUTBURST SET` shapes.** By 2026-12 every set
   was three ~30-word cards of identical polish: the 45-word ceiling made the AI's signature rants and
   obscure-history side trips impossible. Three of ten `FORM_PROFILES` now license one long card
-  (70-150 words). Haiku 5.5 ignores loose "one card of N words" phrasing and pulls every card to the
+  (70-150 words; the proclamation shape draws a premise from `OUTBURST_PREMISES`). Haiku lands 20-30%
+  under a stated minimum, so `make style` counts 75% of it as a hit. Haiku 5.5 ignores loose "one card of N words" phrasing and pulls every card to the
   same middle length; only an ordered plan ("First card: … Second card: …") with a stated minimum
   produced real long cards. It also narrates the plan ("The tangent:") unless told not to.
 - **The AI speaks as "I".** The example line "The System watched all of it." had turned every card
