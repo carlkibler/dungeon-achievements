@@ -903,6 +903,21 @@
             text-decoration: underline;
         }
 
+        /* Ko-fi nudge under the cards: outside #achievementsList, so copy, image export and
+           recents never see it. Shown once per session from the third clean result. */
+        .tip-nudge {
+            margin-top: 1.2rem;
+            font-size: 0.85rem;
+            color: var(--c-accent-soft);
+            font-style: italic;
+            overflow-wrap: anywhere;
+        }
+
+        .tip-nudge a {
+            color: var(--c-amber);
+            text-underline-offset: 3px;
+        }
+
         .site-footer h3 {
             color: var(--c-ink);
             font-family: 'Cormorant Garamond', Georgia, serif;
@@ -1182,6 +1197,10 @@
             <section id="achievementsSection" class="achievements-section" style="display: none;" aria-labelledby="achievementsHeading">
                 <h2 class="achievements-title" id="achievementsHeading" tabindex="-1">Your Achievements:</h2>
                 <div id="achievementsList"></div>
+                <p class="tip-nudge" id="tipNudge" hidden>
+                    Your sponsors are cheap. Each of these costs me real money to generate.
+                    <a href="https://ko-fi.com/ck_00" target="_blank" rel="noopener">Sponsor this crawler <span aria-hidden="true">→</span></a>
+                </p>
             </section>
 
             <section id="recentSection" class="recent-section" style="display: none;" aria-labelledby="recentHeading">
@@ -1319,6 +1338,11 @@
                 <a href="https://github.com/carlkibler/dungeon-achievements" rel="noopener">GitHub</a>. It is MIT
                 licensed, has no build step, and costs about fifty cents per thousand generations to run. The README
                 walks you through standing up your own copy.
+            </p>
+
+            <p>
+                Every generation costs real money in AI fees. If it made you laugh,
+                <a href="https://ko-fi.com/ck_00" target="_blank" rel="noopener">toss a health potion on Ko-fi</a>.
             </p>
 
             <p class="footer-legal">
@@ -1834,6 +1858,7 @@
             btnLabel.textContent = 'Summoning…';
             achievementsSection.style.display = 'block';
             achievementsSection.setAttribute('aria-busy', 'true');
+            document.getElementById('tipNudge').hidden = true;
             announce('Generating achievements. This usually takes a few seconds.');
 
             // The loading panel is aria-hidden. Its typewriter echo, dossier flash,
@@ -1922,6 +1947,7 @@
                     saveToRecent(input, data.achievements, selectedStyle, currentFraming);
                     loadRecent();
                 }
+                maybeShowTipNudge(data);
                 achievementsSection.removeAttribute('aria-busy');
                 achievementsSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 
@@ -1951,6 +1977,19 @@
                 btn.disabled = false;
                 btnLabel.textContent = 'Generate Achievements';
             }
+        }
+
+        // Refused covers the crisis card too (the API sets refused for both); degraded is canned output.
+        // Deliberately silent: not announced, never focused.
+        function maybeShowTipNudge(data) {
+            if (data.refused || data.degraded) return;
+            try {
+                const count = Number(sessionStorage.getItem('tipNudgeCount') || 0) + 1;
+                sessionStorage.setItem('tipNudgeCount', String(count));
+                if (count < 3 || sessionStorage.getItem('tipNudgeShown')) return;
+                sessionStorage.setItem('tipNudgeShown', '1');
+                document.getElementById('tipNudge').hidden = false;
+            } catch { /* storage blocked: skip the nudge */ }
         }
 
         // Strip the leading emoji from spoken labels so screen readers
