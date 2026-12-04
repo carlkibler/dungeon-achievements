@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
     buildPrompt, buildTriagePrompt, classifyRefusal, CRISIS_ACHIEVEMENTS, DECLINE_CARDS, DECLINE_MOOD,
     DECLINED_FRAMING, DECLINE_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, REWARD_KINDS, ITEM_OPENINGS, NO_REWARD_LINES, NEVER_AGAIN_LINE, isTenderActivity, pickRewardPlan, parseTriage,
-    pickDeclineCards, resolveModelOutput, runWithFallback, SNARK_LEVELS, type Achievement, type Provider,
+    pickDeclineCards, resolveModelOutput, runWithFallback, SNARK_LEVELS, STYLES, type Achievement, type Provider,
 } from './core';
 
 const ok = (name: string): Provider<string> => ({ name, run: async () => `from-${name}` });
@@ -312,7 +312,8 @@ describe('achievement prompt', () => {
 
         expect(prompt).toContain('149 CANON ACHIEVEMENTS');
         expect(prompt).toContain('A loot box gets a plain canon name');
-        expect(prompt).toMatch(/REWARDS FOR THIS SET \(one line per card\):\na[n]? /);
+        // Any kind can be drawn first, and "naming rights" and "no reward at all" do not start with "a".
+        expect(prompt).toMatch(/REWARDS FOR THIS SET \(one line per card\):\n[a-z]/);
         expect(prompt).toContain('A Q&A is optional');
         expect(prompt).not.toContain('Lukewarm Participation Trophy');
         expect(prompt).not.toContain('Dignity -7');
@@ -386,6 +387,29 @@ describe('achievement prompt', () => {
         expect(FORM_PROFILES.filter(profile => profile.startsWith('OUTBURST SET'))).toHaveLength(3);
         expect(FORM_PROFILES.filter(profile => profile.startsWith('one Q&A'))).toHaveLength(1);
         expect(MOODS.some(mood => mood.includes('tender'))).toBe(false);
+    });
+
+    // A prompt line alone could not keep Wholesome kind: under the shared reward plan it served bans,
+    // cursed pillows and "Never again" refusals. The plan and snark are filtered in code instead.
+    it('keeps Wholesome gentle and Brutal sharp in code, not just in the style text', () => {
+        const snarkOf = (prompt: string) => prompt.match(/^SNARK SETTING: (.*)$/m)?.[1] ?? '';
+        const planOf = (prompt: string) => prompt.split('REWARDS FOR THIS SET (one line per card):\n')[1].split('\n\n')[0];
+        for (let i = 0; i < 60; i++) {
+            const nice = buildPrompt('ate cereal for dinner', 'nice', [], []).prompt;
+            expect(planOf(nice)).not.toMatch(/withheld|no reward|refusal|debuff|terrible terms|ban|invoice|subscription|rumor/);
+            expect(SNARK_LEVELS).not.toContain(snarkOf(nice));
+            expect(snarkOf(nice)).toMatch(/1\/5|2\/5/);
+            expect(snarkOf(buildPrompt('ate cereal for dinner', 'mean', [], []).prompt)).toMatch(/4\/5|5\/5/);
+            expect(SNARK_LEVELS).toContain(snarkOf(buildPrompt('ate cereal for dinner', 'pirate', [], []).prompt));
+        }
+    });
+
+    // Quoted example phrases get copied verbatim: "committee of owls" opened 4 of 5 Absurd sets.
+    it('style directions describe traits instead of quoting lines to copy', () => {
+        for (const [style, text] of Object.entries(STYLES)) {
+            expect(text, style).not.toMatch(/["“”]/);
+            expect(text, style).not.toMatch(/owls|dimensional rift|synerg/i);
+        }
     });
 });
 
