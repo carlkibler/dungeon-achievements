@@ -7,12 +7,13 @@
 //
 //   npm run check:style            # 16 activities, one generation each
 //   npm run check:style -- -n 24   # more samples, more API cost
+//   npm run check:style -- --style pirate --dump /tmp/pirate.json   # one voice; full sets to a file
 //
 // Costs real OpenRouter calls, so it is not part of any gate. Run it after touching BASE_TEMPLATE,
 // FORM_PROFILES, or the LENGTH block, and paste the summary into the commit message.
 
-import { readFileSync } from 'node:fs';
-import { buildPrompt, parseAchievements } from '../src/core.ts';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { buildPrompt, parseAchievements, STYLES } from '../src/core.ts';
 import { DEFAULT_OPENROUTER_MODEL, openRouterSettings } from '../src/openrouter-settings.ts';
 
 const ACTIVITIES = [
@@ -48,6 +49,13 @@ const THRESHOLDS = {
 
 const argN = process.argv.indexOf('-n');
 const SAMPLES = argN > -1 ? Math.min(Number(process.argv[argN + 1]) || 16, ACTIVITIES.length) : 16;
+const flag = name => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : undefined; };
+const STYLE = flag('--style') ?? 'default';
+const DUMP = flag('--dump');
+if (!(STYLE in STYLES)) {
+    console.error(`unknown --style ${STYLE}; one of: ${Object.keys(STYLES).join(', ')}`);
+    process.exit(2);
+}
 
 const env = Object.fromEntries(
     readFileSync(new URL('../.dev.vars', import.meta.url), 'utf8')
@@ -63,7 +71,7 @@ const MODEL = env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
 const words = text => text.trim().split(/\s+/).length;
 
 async function generate(activity) {
-    const { prompt } = buildPrompt(activity, 'default', [], []);
+    const { prompt } = buildPrompt(activity, STYLE, [], []);
     const shape = prompt.match(/^SET SHAPE: (.*)$/m)?.[1] ?? '';
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
@@ -96,6 +104,9 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     }
 }));
 
+if (DUMP) writeFileSync(DUMP, JSON.stringify(sets, null, 2));
+console.log(`style: ${STYLE}`);
+
 const lengths = sets.flatMap(s => s.achievements.map(a => words(a.description))).sort((a, b) => a - b);
 const at = p => lengths[Math.floor(lengths.length * p)];
 const pithy = sets.filter(s => s.achievements.some(a => !a.description.includes(',') && words(a.description) <= 15));
@@ -124,7 +135,7 @@ const medianReward = rewardLengths.length ? rewardLengths[Math.floor(rewardLengt
 // Hard-fail only on addressing or labelling the crawler; "the man who invented the toaster" is history.
 const namedCrawler = cards.filter(a => /\bCarl\b|\byou(?:'re| are)? (?:a |the )?(?:man|woman|guy|girl|lady)\b|\b(?:sir|madam|ma'am)\b/i
     .test(`${a.title} ${a.description} ${a.reward}`));
-const maybeGendered = cards.filter(a => !namedCrawler.includes(a) && /\bthe (man|woman) who\b/i.test(`${a.description} ${a.reward}`));
+const maybeGendered = cards.filter(a => !namedCrawler.includes(a) && /\bthe (man|woman) who\b|\blike a (man|woman|guy|girl|boy)\b|\b[Ff]or (him|her|Him|Her) who\b/i.test(`${a.description} ${a.reward}`));
 const stockTitles = cards.filter(a => /\b(diplomacy|hostage|negotiations?|protocol|jurisprudence|tribunal)\b/i.test(a.title));
 const openerCounts = {};
 for (const reward of rewards) {

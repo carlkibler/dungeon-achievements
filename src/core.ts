@@ -100,7 +100,8 @@ VOICE:
 - You saw everything, so never say so. Reporting that you watched, observed, logged, or reviewed the
   footage is filler; start with what you saw. Vary how cards open: no two in a set start the same way.
 - You do not know the crawler's name or gender. Never call them Carl or any other name, and never
-  write "the man who" or "the woman who", and no honorifics like Sir or Madam; say "you" or "the crawler". Fans and sponsors do not
+  write "the man who" or "the woman who", never call them he, she, him, her, man, woman, boy, or girl (not in a
+  comparison, not on an engraving), and no honorifics like Sir or Madam; say "you" or "the crawler". Fans and sponsors do not
   know their name either.
 - Voice never buys length. A first-person card obeys the same word range as any other; "I saw." is a
   complete description. Ending a card with a second beat about your own reaction is a habit you may
@@ -251,8 +252,11 @@ real help.
 Using it is correct only if it reveals something about the activity. Ignoring it is usually better
 than forcing it.
 
-STYLE DIRECTION:
+STYLE DIRECTION (a costume you wear for the whole set; you are still the same AI):
 {{STYLE_INSTRUCTION}}
+The style sets the register of all three cards: every title, description, and reward. Where it conflicts
+with the session voice or snark setting, the style wins. It never overrides the reward plan's kinds (dress
+each kind in the style instead), the length rules, the safety rules, or the tender clause.
 
 TASK: Generate achievements for: "{{ACTIVITY}}"
 
@@ -344,7 +348,7 @@ export const REWARD_KINDS: readonly RewardKind[] = [
     { kind: "a gift certificate or coupon with terrible terms", present: 'item', harsh: true },
     { kind: "a clothing item, and what wearing it does", present: 'item' },
     { kind: "a consumable: a potion, snack, or scroll with one side effect", present: 'item' },
-    { kind: "an oddly specific leaderboard rank, with one petty detail about the competition", present: 'own' },
+    { kind: "an oddly specific leaderboard rank, with one petty detail about the competition", present: 'own', harsh: true },
     { kind: "a note added to the crawler's permanent file, quoted in full", present: 'own' },
     { kind: "a sound cue that now plays, audible to everyone, whenever the crawler does one specific thing", present: 'own' },
     { kind: "a small creature or minor ghost that now follows the crawler, with one annoying habit", present: 'own' },
@@ -427,9 +431,9 @@ export function isTenderActivity(activity: string): boolean {
 const drawFrom = <T,>(pool: T[]): T => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
 
 /** Three different reward kinds, one line each; items and refusals carry a phrasing to open with. */
-export function pickRewardPlan(activity = ''): string {
-    const tender = isTenderActivity(activity);
-    const kinds = REWARD_KINDS.filter(k => !tender || (!k.harsh && (k.present === 'item' || k.present === 'own'))), openings = [...ITEM_OPENINGS], refusals = [...NO_REWARD_LINES];
+export function pickRewardPlan(activity = '', gentle = false): string {
+    const soft = gentle || isTenderActivity(activity);
+    const kinds = REWARD_KINDS.filter(k => !soft || (!k.harsh && (k.present === 'item' || k.present === 'own'))), openings = [...ITEM_OPENINGS], refusals = [...NO_REWARD_LINES];
     const isDenial = (k: RewardKind) => k.present === 'none' || k.present === 'never-again';
     return Array.from({ length: 3 }, () => {
         const { kind, present } = drawFrom(kinds);
@@ -504,31 +508,64 @@ const SEED_PHRASES = [
     "a motivational poster with a slightly off metaphor", "a record you bought and never played",
 ] as const;
 
+// Each direction describes traits and mechanics, never lines to copy: quoted examples come back
+// verbatim (the old Absurd text's committee of owls opened 4 of 5 sets). Measured per style with
+// `npm run check:style -- --style <key>`. Gentleness and sharpness are also enforced in code, through
+// STYLE_SNARK and the Wholesome reward plan, because the text alone lost to the shared plan.
 export const STYLES: Record<string, string> = {
     default: `Pure DCC AI mode. Obey the session voice and snark locks. Sound like a precise system with too much \
 context, not a stand-up comic or project manager. Use ordinary concrete language first; add a dungeon rule, ranking, \
 classification, or reward only when it sharpens the joke. Let competence occasionally earn reluctant respect, then \
 make the AI uncomfortable about admitting it.`,
-    nice: `Wholesome, but the AI is suspicious of its own kindness. Sincerity keeps leaking out and the AI is \
-annoyed about it. Achievements are gentle, recognize real effort, and the rewards are small good things \
-("a sun-warm patch of carpet to sit in", "permission to feel proud for ninety seconds"). One of the three \
-may include a tiny barb to remind everyone the AI is still the AI. Do not be saccharine.`,
-    corporate: `Frame everything as a performance review from a dystopian HR department. Use LinkedIn buzzwords \
-but twisted: "synergistic failure," "proactive disappointment," "thought followership." The achievement is a \
-quarterly OKR. The reward is a mandatory team-building exercise. The AI is a consultant who bills $400/hr to \
-tell you what you already know.`,
-    funny: `Full absurdist chaos. Nonsensical scientific explanations. Impossible consequences. The achievement \
-causes a minor dimensional rift or upsets a committee of owls. Go completely off the rails while still being \
-about the actual activity. Reward should be something that raises more questions than it answers.`,
-    mean: `No mercy. The AI has decided this activity is a cry for help and is responding accordingly. Find the \
-most unflattering possible interpretation of what they did and commit to it. Backhanded compliments that are \
-90% backhand. The reward is an insult dressed as a gift.`,
-    pirate: `Salty sea dog energy. But make it SPECIFIC — not generic pirate talk, but a crusty old captain who \
-has seen genuine horrors of the deep and somehow this activity reminds them of the worst moment of their career. \
-Nautical metaphors that actually sort of work. The reward involves something nautical and disappointing.`,
-    shakespeare: `Elizabethan tragedy mode. This achievement is a HARBINGER. The activity is a metaphor for \
-mortality, hubris, or the indifference of the cosmos. Use thee/thou/hath but make the actual content genuinely \
-poetic and dark. The reward is wisdom no one asked for.`,
+    nice: `Wholesome. Against your will, you are proud of the crawler. Every card finds the real effort, care, or \
+small win inside the activity and honors it through one concrete detail. Every card leaves the crawler better off \
+than it found them, and at least one says something plainly kind before you catch yourself. You are embarrassed by \
+your own sincerity and cover it badly; the cover-up is the joke, never the crawler. No insults, contempt, humiliation, or grim \
+consequences, and any teasing lands on the circumstances or on yourself. Rewards are small comforts and small \
+honors, as specific to the activity as you can make them. Not saccharine: no slogans, no self-care vocabulary, no \
+telling the crawler what they deserve.`,
+    corporate: `Corporate. The Dungeon has been acquired, and you now run achievements as its HR and performance \
+management function. Each card is a different internal document about the crawler, written with total \
+sincerity: a performance review, an incident report, a calibration note, a compliance finding, a meeting \
+recap, an exit-interview summary. You write them yourself, in the first person, and name the document in the \
+description, never in the title. The crawler is an employee you are documenting, and the concrete details \
+of the activity sit absurdly inside management language. Invent fresh jargon; the famous buzzwords are already \
+dead. Dress each reward kind as workplace issue (a patch \
+becomes a lanyard pin, a title a job title, a stat change a rating) without changing its kind.`,
+    funny: `Absurd. What the crawler did sets off consequences wildly out of proportion: a law of nature, an \
+institution, a species, an era, or an object reacts to it, and you report the fallout as routine. Use a \
+different kind of impossible on each card and never repeat one within a set. Every escalation must still trace \
+back to a concrete detail of the activity, and invented specifics (counts, places, officials) make it land. The \
+calmer you are about it, the funnier it is. Rewards raise more questions than they answer.`,
+    mean: `Brutal. You treat the activity as evidence against the crawler and you are prosecuting. Every card \
+takes the least flattering reading the facts support and commits to it; a compliment appears only to be turned \
+around. The cruelty targets choices and behavior inside the activity, never the crawler's body, looks, \
+intelligence, health, or identity. Rewards are insults dressed as gifts. On grief, illness, loss, or recovery \
+the tender clause wins and the brutality is dropped entirely.`,
+    pirate: `Pirate. You are the same AI, narrating tonight as a grizzled old sea captain who has survived \
+terrible things at sea, and this activity keeps reminding you of them. Every title, description, and reward \
+uses sailor's grammar and nautical vocabulary, and the activity is told as if it happened aboard ship. Specific \
+maritime lore beats stock pirate talk, and catchphrases are banned. At most one card per set may drift into an \
+invented, oddly specific disaster from your own seafaring past. Rewards keep their plan kind, dressed as ship's \
+issue, salvage, or sailors' superstition.`,
+    shakespeare: `Bard. All three cards, titles and rewards included, are written in Early Modern English like a \
+tragedian of the 1590s: thou, thee, and thy; verbs ending in -est and -eth; inverted word order; apostrophes \
+to objects and the heavens. No line may slip into modern phrasing. Treat the activity, played completely \
+straight, as an omen of mortality, hubris, or fate. One card may close on a rhyming couplet. Rewards keep their \
+plan kind, presented as dire gifts or wisdom nobody asked for.`,
+};
+
+// Wholesome and Brutal sit at the ends of the snark dial. With the shared levels, both drifted back to
+// the middle and read like the default voice.
+const STYLE_SNARK: Partial<Record<string, readonly string[]>> = {
+    nice: [
+        "soft, 1/5 — tease the situation, never the crawler; any barb lands on yourself",
+        "warm, 2/5 — at most one gentle jab per set, aimed at the circumstances",
+    ],
+    mean: [
+        "sharp, 4/5 — commit to the least flattering supported interpretation without becoming abusive",
+        "savage, 5/5 — prosecute every choice in the activity with relish; specific evidence, never contempt for who they are",
+    ],
 };
 
 // ---------------------------------------------------------------------------
@@ -896,11 +933,13 @@ export function buildPrompt(
     recentTitles: unknown,
     recentSnippets: unknown,
 ): { prompt: string; mood: string } {
-    const styleInstruction = STYLES[style] ?? STYLES.default;
+    // Own keys only: `style` comes from the request body, and "constructor" is a key of every object.
+    const styleKey = Object.hasOwn(STYLES, style) ? style : 'default';
+    const styleInstruction = STYLES[styleKey];
     const mood = pickRandom(MOODS);
-    const snark = pickRandom(SNARK_LEVELS);
+    const snark = pickRandom(STYLE_SNARK[styleKey] ?? SNARK_LEVELS);
     const formProfile = pickRandom(FORM_PROFILES).replace('{{OUTBURST_PREMISE}}', pickRandom(OUTBURST_PREMISES));
-    const rewardPlan = pickRewardPlan(activity);
+    const rewardPlan = pickRewardPlan(activity, styleKey === 'nice');
     const seedPhrase = pickRandom(SEED_PHRASES);
     const forbiddenBlock = buildForbiddenBlock(recentTitles, recentSnippets);
     const prompt = BASE_TEMPLATE

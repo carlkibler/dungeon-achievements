@@ -53,6 +53,14 @@ trolling System AI from *Dungeon Crawler Carl*, with copy, image export, and Loc
 - **Variety is server-side.** Each request rolls a `mood` (7 `MOODS`), a snark level (5 `SNARK_LEVELS`),
   a set shape (10 `FORM_PROFILES`), and a `SEED_PHRASES` entry; `recentTitles`/`recentSnippets` feed a
   Forbidden Words List (`buildForbiddenBlock`).
+- **Styles are a costume on the same AI, and two are enforced in code.** `STYLES` texts describe traits,
+  never quotable lines: the old Absurd text's committee of owls opened 4 of 5 sets. The template says the
+  style sets the register of every title, description and reward and beats mood/snark, but never the
+  reward kinds, length, safety or tender rules. Wholesome lost to the shared plan (bans, a cursed pillow,
+  "Never again"), so `nice` draws the gentle reward plan and its own soft `STYLE_SNARK`; Brutal draws
+  4/5–5/5. Measure one voice with `npm run check:style -- --style <key> --dump <file>` and read the dump.
+  2026-12-03 (n=10 each): all styles median 27–38 words; Corporate and Bard sit at 3–4/10 first person,
+  which their registers explain; the pithy card stays the shared open problem.
 - **`prompts/` is not loaded.** It is an old reference snapshot, not kept in sync
   (`config.json` included, despite looking live). The runtime prompt is `BASE_TEMPLATE` in `src/core.ts`; edit that.
 - **Never 5xx for AI/parsing failures** — 200 with `FALLBACK_ACHIEVEMENTS`. **Uptime checks cannot see an
@@ -192,7 +200,7 @@ make deploy       # deploy to Cloudflare Pages with .dev.vars' token (see Deploy
 make secret       # set OPENROUTER_API_KEY in CF
 make typecheck    # tsc over both tsconfigs (Pages + server.ts)
 make seo / a11y / vendor
-make style        # sample live generations, measure lengths (costs API calls)
+make style        # sample live generations, measure lengths (costs API calls); --style <key> per voice
 make triage       # triage verdict battery (costs API calls)
 npm test          # vitest: src/core.test.ts, tests/*.test.ts (generate, health, monitoring)
 npm run analytics # CLI analytics report (reads .env; token via npm run provision-token)

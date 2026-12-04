@@ -229,7 +229,7 @@ Model slugs rot. Both providers have retired one out from under this project, an
 | `npm run check:a11y` | axe-core + keyboard/focus + reflow (needs `npm run dev` running) |
 | `npm run check:vendor` | Confirms `public/vendor/` matches the pinned package |
 | `npm run vendor:justif` | Re-copies Justif from `node_modules` into `public/vendor/` |
-| `npm run check:style` | Samples live generations and measures card length and voice (costs API calls) |
+| `npm run check:style` | Samples live generations and measures card length and voice (costs API calls). `-- --style pirate --dump out.json` measures one style and saves the sets |
 | `npm run check:triage` | Runs the triage verdict battery against the live model (costs API calls) |
 | `npm run serve:node` | API-only Node server on :8787 (see above) |
 | `npm run analytics` | Print a usage report (needs `CF_ACCOUNT_ID` and `DA_CF_TOKEN` in `.env`; see `.env.example`) |
@@ -268,9 +268,12 @@ Two files, one change each.
 ```ts
 export const STYLES: Record<string, string> = {
     // ...existing styles...
-    noir: `Hard-boiled detective monologue. Rain. Regret. The city never sleeps and neither does your shame.`,
+    noir: `Noir. You narrate like a hard-boiled detective with too many cases, and every card, title and \
+reward is told as a scene from one of them. Short sentences, bad weather, worse instincts.`,
 };
 ```
+
+Describe traits, not lines: the model copies any quoted phrase into almost every set. Then measure it with `npm run check:style -- --style noir --dump noir.json` and read the dump.
 
 **`public/index.html`** — add an `<option>` to `#styleSelect` whose `value` matches the key:
 
