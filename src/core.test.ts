@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     buildPrompt, buildTriagePrompt, classifyRefusal, CRISIS_ACHIEVEMENTS, DECLINE_CARDS, DECLINE_MOOD,
-    DECLINED_FRAMING, DECLINE_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, REWARD_KINDS, pickRewardPlan, parseTriage,
+    DECLINED_FRAMING, DECLINE_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, REWARD_KINDS, ITEM_OPENINGS, NO_REWARD_LINES, pickRewardPlan, parseTriage,
     pickDeclineCards, resolveModelOutput, runWithFallback, SNARK_LEVELS, type Achievement, type Provider,
 } from './core';
 
@@ -312,7 +312,7 @@ describe('achievement prompt', () => {
 
         expect(prompt).toContain('149 CANON ACHIEVEMENTS');
         expect(prompt).toContain('A loot box gets a plain canon name');
-        expect(prompt).toMatch(/REWARDS FOR THIS SET: a[n]? /);
+        expect(prompt).toMatch(/REWARDS FOR THIS SET \(one line per card\):\na[n]? /);
         expect(prompt).toContain('A Q&A is optional');
         expect(prompt).not.toContain('Lukewarm Participation Trophy');
         expect(prompt).not.toContain('Dignity -7');
@@ -344,10 +344,21 @@ describe('achievement prompt', () => {
         expect(SNARK_LEVELS).toHaveLength(5);
         expect(FORM_PROFILES).toHaveLength(10);
         // Rewards were 82% boxes. A plan is three different kinds, so a box can appear at most once.
-        for (let i = 0; i < 50; i++) {
-            const plan = pickRewardPlan().split('; ');
-            expect(new Set(plan).size).toBe(3);
-            expect(plan.every(kind => (REWARD_KINDS as readonly string[]).includes(kind))).toBe(true);
+        // Items and refusals each get a phrasing from their pool, so presentation varies too.
+        for (let i = 0; i < 100; i++) {
+            const plan = pickRewardPlan().split('\n');
+            expect(plan).toHaveLength(3);
+            const kinds = plan.map(entry => REWARD_KINDS.find(k => entry.startsWith(k.kind)));
+            expect(kinds.every(Boolean)).toBe(true);
+            expect(new Set(kinds).size).toBe(3);
+            const phrasings = plan.map(entry => entry.match(/"(.*)"$/)?.[1]).filter(Boolean);
+            expect(new Set(phrasings).size).toBe(phrasings.length);
+            plan.forEach((entry, n) => {
+                const pool = kinds[n]!.present === 'item' ? ITEM_OPENINGS
+                    : kinds[n]!.present === 'none' ? NO_REWARD_LINES : null;
+                if (pool) expect(pool.some(line => entry.endsWith(`"${line}"`))).toBe(true);
+                else expect(entry).not.toMatch(/"$/);
+            });
         }
         // Long cards stay occasional: a minority of shapes license one, never all.
         expect(FORM_PROFILES.filter(profile => profile.startsWith('OUTBURST SET'))).toHaveLength(3);

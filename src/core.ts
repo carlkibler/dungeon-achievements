@@ -109,7 +109,8 @@ VOICE:
 SESSION VOICE: {{MOOD_LOCK}}
 SNARK SETTING: {{SNARK_LOCK}}
 SET SHAPE: {{FORM_PROFILE}}
-REWARDS FOR THIS SET: {{REWARD_PLAN}}
+REWARDS FOR THIS SET (one line per card):
+{{REWARD_PLAN}}
 
 These are session biases, not costumes. All three achievements must sound like the same AI, but they
 must not use the same sentence skeleton or attack the same detail.
@@ -131,7 +132,9 @@ WHAT 149 CANON ACHIEVEMENTS HAVE IN COMMON:
   what the reward does to the crawler, not in an adjective-stuffed name.
 
 REWARD RULES:
-- Use exactly the three reward kinds the set plan above lists, one per card, in any order. Only a card
+- Use exactly the three reward kinds the set plan above lists, one per card, in any order. When a line
+  gives a phrasing, the reward must use it: fill the bracketed part, adjust a word for grammar, and
+  keep the rest. That phrasing is how the reward is presented; the item still carries the joke. Only a card
   whose plan entry says loot box may mention a box, chest, crate, or anything that opens to reveal
   contents. Wrapping an item, skill, or condition in a box is the same failure in disguise.
 - A loot box gets a plain canon name: a tier and at most one ordinary word. "Gold Box", "Silver
@@ -253,14 +256,14 @@ Return ONLY valid JSON, without markdown fences or commentary:
       "anchor": "the concrete object, place, or action from the activity this card is about",
       "title": "emoji + compact title that points at the anchor: names it, or bends it",
       "description": "the achievement text",
-      "reward_kind": "which entry from REWARDS FOR THIS SET this card uses, copied from the plan",
+      "reward_kind": "which line from REWARDS FOR THIS SET this card uses, copied from the plan",
       "reward": "the reward punchline, which must be that kind and nothing else"
     }
   ]
 }
 
 The achievements array must contain exactly three objects. Each achievement must contain exactly
-anchor, title, description, reward_kind, and reward. The three reward_kind values are the three plan entries.`;
+anchor, title, description, reward_kind, and reward. The three reward_kind values are the three plan lines.`;
 
 // ---------------------------------------------------------------------------
 // Variety knobs
@@ -308,28 +311,62 @@ export const FORM_PROFILES = [
 // because the prompt asked for one or two boxes per set. Each set now draws three different kinds, so
 // a box lands in about a quarter of sets. The model only obeyed the draw once the JSON made it write
 // reward_kind before reward; a rule alone left boxes at ~60%.
-export const REWARD_KINDS = [
-    "a loot box",
-    "a skill increase: \"Your Skill X has increased to level N\", with a skill invented for this",
-    "a new title the crawler is now stuck with",
-    "a condition or debuff with a duration",
-    "a stat change",
-    "a privilege or ban the Dungeon now enforces",
-    "a reward withheld, for a reason that is the joke",
-    "a message from a sponsor or fan who watched",
-    "an embroidered patch, and what it says",
-    "a sticker, and where it is now stuck",
-    "a trophy or plaque, and its engraving",
-    "a gift certificate or coupon with terrible terms",
-    "a clothing item, and what wearing it does",
-    "a consumable: a potion, snack, or scroll with one side effect",
+// `present` decides how the reward line opens. Items get a hand-over phrasing and refusals a
+// sarcastic no-reward line, each drawn so a set never repeats one. Here the model copying the quoted
+// line is the point: left alone it opened nearly every reward the same way.
+type RewardKind = { kind: string; present: 'item' | 'none' | 'own' };
+export const REWARD_KINDS: readonly RewardKind[] = [
+    { kind: "a loot box", present: 'item' },
+    { kind: "a skill increase: \"Your Skill X has increased to level N\", with a skill invented for this", present: 'own' },
+    { kind: "a new title the crawler is now stuck with", present: 'own' },
+    { kind: "a condition or debuff with a duration", present: 'own' },
+    { kind: "a stat change", present: 'own' },
+    { kind: "a privilege or ban the Dungeon now enforces", present: 'own' },
+    { kind: "a message from a sponsor or fan who watched", present: 'own' },
+    { kind: "a reward withheld, for a reason that is the joke", present: 'none' },
+    { kind: "no reward at all, with contempt", present: 'none' },
+    { kind: "an embroidered patch, and what it says", present: 'item' },
+    { kind: "a sticker, and where it is now stuck", present: 'item' },
+    { kind: "a trophy or plaque, and its engraving", present: 'item' },
+    { kind: "a gift certificate or coupon with terrible terms", present: 'item' },
+    { kind: "a clothing item, and what wearing it does", present: 'item' },
+    { kind: "a consumable: a potion, snack, or scroll with one side effect", present: 'item' },
+];
+
+export const ITEM_OPENINGS = [
+    "Reward: You have received a [item]",
+    "Your reward is [item]",
+    "You receive a [item] as a reward",
+    "You are awarded [item]",
+    "Congratulations! You have earned [item]",
+    "Loot acquired: [item]",
+    "Please accept this [item]",
+    "Here. Take this [item]",
+    "You find [item] in your inventory. You do not remember putting it there",
+    "The Dungeon reluctantly hands you [item]",
 ] as const;
 
+export const NO_REWARD_LINES = [
+    "You receive nothing. No reward.",
+    "I don't plan to reward this behavior.",
+    "Rewarding this behavior is how [an oddly specific historical or dungeon disaster] happened. Never again.",
+    "You get nothing. Just. Nothing. What?",
+    "Reward withheld. You know what you did.",
+    "There was a reward. [what happened to it instead]",
+    "No reward. The Dungeon is not an enabler.",
+] as const;
+
+const drawFrom = <T,>(pool: T[]): T => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+
+/** Three different reward kinds, one line each; items and refusals carry a phrasing to open with. */
 export function pickRewardPlan(): string {
-    const pool = [...REWARD_KINDS];
-    const plan: string[] = [];
-    while (plan.length < 3) plan.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    return plan.join('; ');
+    const kinds = [...REWARD_KINDS], openings = [...ITEM_OPENINGS], refusals = [...NO_REWARD_LINES];
+    return Array.from({ length: 3 }, () => {
+        const { kind, present } = drawFrom(kinds);
+        if (present === 'item') return `${kind}, opening with "${drawFrom(openings)}"`;
+        if (present === 'none') return `${kind}, phrased like "${drawFrom(refusals)}"`;
+        return kind;
+    }).join('\n');
 }
 
 const SEED_PHRASES = [

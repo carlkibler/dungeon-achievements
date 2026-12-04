@@ -98,6 +98,9 @@ Serverless web app that generates amusing fake achievements in the style of the 
   debuff…), and the model writes `reward_kind` before `reward` and `anchor` before `title`. A rule
   alone left boxes at ~60%; the fields took them to ~5%. The parser drops both keys. Box names are
   plain canon ("Gold Box"). The model may not name or gender the crawler; it used to call users "Carl".
+  Item rewards open with a phrasing drawn from `ITEM_OPENINGS` ("You are awarded…", "Loot acquired:…")
+  and refusals use `NO_REWARD_LINES`, so a set never presents two rewards the same way. These quoted
+  lines are meant to be copied, unlike the prompt's examples elsewhere.
 - **Count refusals by the `declined to log` framing, never by 🚫.** The ban reward kind produces 🚫
   titles on ordinary cards, which once made a refusal regression look real. "Blew up a gnoll camp with
   a homemade bomb" declines ~5% of the time on every prompt version since August.
