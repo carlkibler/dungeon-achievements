@@ -35,6 +35,9 @@ const THRESHOLDS = {
     maxWords: 180,          // a licensed long card tops out near 150; past this is a runaway
     longSetRatio: 0.15,     // share of sets with a show-stopper card (>= 45 words); shapes give ~30%
     firstPersonRatio: 0.5,  // share of sets where the AI says "I"; was 0% before 2026-12
+    medianRewardWords: 15,  // rewards are punchlines, not second descriptions
+    boxRewardRatio: 0.3,    // rewards that are loot boxes; was 82% before per-set reward plans
+    anchoredTitleRatio: 0.35,// titles sharing a word with activity or description; abstract era 19%, anchored ~45%
     stockOpenerRatio: 0.1,  // share of cards opening "I watched/logged/…"; was 14% when it became a tic
     pithySetRatio: 0.5,     // share of sets with a comma-free description of <=15 words (seen 50-81%)
     malformedRatio: 0.1,    // share of responses that do not yield three usable achievements
@@ -97,6 +100,19 @@ const firstPerson = sets.filter(s => s.achievements.some(a => /\b(I|I'm|I've|I'd
 // Prompt example lines get copied verbatim, and a voice rule grows its own tic ("I watched you…").
 const cards = sets.flatMap(s => s.achievements);
 const stockOpeners = cards.filter(a => /^I (watched|observed|logged|reviewed|noted|saw)\b/.test(a.description));
+const rewardLengths = cards.map(a => words(a.reward || '')).sort((a, b) => a - b);
+const medianReward = rewardLengths[Math.floor(rewardLengths.length / 2)];
+const namedCrawler = cards.filter(a => /\bCarl\b|\bthe (man|woman) who\b/i.test(`${a.title} ${a.description} ${a.reward}`));
+const boxRewards = cards.filter(a => /\bBox\b/.test(a.reward));
+// A title is anchored when it names something from the activity or from its own card's description
+// ("Receipt Archaeology" on a taxes card about a shoebox of receipts). Abstract labels that fit any
+// card ("Unannounced Competence", "Sacred Ninety") share nothing with either. Crude, but it moved.
+const STOP = new Set('the and for with was that this did got made once again without first only old two off out'.split(' '));
+const stems = text => new Set((text.toLowerCase().match(/[a-z]+/g) ?? []).filter(w => w.length > 2 && !STOP.has(w)).map(w => w.slice(0, 5)));
+const anchored = sets.flatMap(s => s.achievements.filter(a => {
+    const about = new Set([...stems(s.activity), ...stems(a.description)]);
+    return [...stems(a.title)].some(w => about.has(w));
+}));
 const leaks = sets.flatMap(s => s.achievements).filter(a =>
     /short card|set shape|comma-free|outburst/i.test(a.title) || /on purpose before|jerked off a crab|solid object/i.test(a.description) || /no comma|comma-free|set shape|outburst set|(first|second|third) card|the tangent:/i.test(a.description));
 
@@ -117,6 +133,12 @@ const results = [
         firstPerson.length / sets.length >= THRESHOLDS.firstPersonRatio],
     ['stock "I watched" openers', `${stockOpeners.length}/${cards.length}`, `<= ${Math.round(THRESHOLDS.stockOpenerRatio * 100)}%`,
         stockOpeners.length / cards.length <= THRESHOLDS.stockOpenerRatio],
+    ['median reward', medianReward, `<= ${THRESHOLDS.medianRewardWords} words`, medianReward <= THRESHOLDS.medianRewardWords],
+    ['crawler named or gendered', namedCrawler.length, '0', namedCrawler.length === 0],
+    ['loot-box rewards', `${boxRewards.length}/${cards.length}`, `<= ${Math.round(THRESHOLDS.boxRewardRatio * 100)}%`,
+        boxRewards.length / cards.length <= THRESHOLDS.boxRewardRatio],
+    ['titles naming the activity', `${anchored.length}/${cards.length}`, `>= ${Math.round(THRESHOLDS.anchoredTitleRatio * 100)}%`,
+        anchored.length / cards.length >= THRESHOLDS.anchoredTitleRatio],
     ['malformed responses', `${malformed}/${SAMPLES}`, `<= ${Math.round(THRESHOLDS.malformedRatio * 100)}%`,
         malformed / SAMPLES <= THRESHOLDS.malformedRatio],
     ['prompt-machinery titles', leaks.length, '0', leaks.length === 0],

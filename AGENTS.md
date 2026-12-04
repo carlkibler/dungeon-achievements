@@ -92,6 +92,15 @@ Serverless web app that generates amusing fake achievements in the style of the 
   instead of quoting them. The same happened to two short-card examples ("Nobody has done this on
   purpose before" appeared 3× in 24 sets; "I watched all of it." made 14% of cards open "I watched
   you…"). Both were cut; `make style` now flags stock openers and copied example lines.
+- **Rewards and titles are steered through extra JSON fields, not rules.** Rewards were 82% loot boxes
+  with joke-stuffed names, and titles were so oblique you could not tell what they were for. Each set
+  now draws three different `REWARD_KINDS` (patch, sticker, trophy, coupon, clothing, skill, title,
+  debuff…), and the model writes `reward_kind` before `reward` and `anchor` before `title`. A rule
+  alone left boxes at ~60%; the fields took them to ~5%. The parser drops both keys. Box names are
+  plain canon ("Gold Box"). The model may not name or gender the crawler; it used to call users "Carl".
+- **Count refusals by the `declined to log` framing, never by 🚫.** The ban reward kind produces 🚫
+  titles on ordinary cards, which once made a refusal regression look real. "Blew up a gnoll camp with
+  a homemade bomb" declines ~5% of the time on every prompt version since August.
 - Baseline 2026-12-03, Haiku 5.5: median ~30, max ~110, long card in ~8/16 sets, first person 16/16.
   The comma-free short card is the open problem: 2-8/16 run to run against the 50% threshold (HEAD before the
   outburst work: 3/16, so the Haiku 4.5 → 5.5 switch broke it, not the voice change).

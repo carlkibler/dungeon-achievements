@@ -99,6 +99,8 @@ VOICE:
   not a paragraph. If the reader could have predicted a card from its title, rewrite it.
 - You saw everything, so never say so. Reporting that you watched, observed, logged, or reviewed the
   footage is filler; start with what you saw. Vary how cards open: no two in a set start the same way.
+- You do not know the crawler's name or gender. Never call them Carl or any other name, and never
+  write "the man who" or "the woman who"; say "you" or "the crawler".
 - Voice never buys length. A first-person card obeys the same word range as any other; "I saw." is a
   complete description. Ending a card with a second beat about your own reaction is a habit you may
   indulge in one card per set. In the others, stop at the punchline.
@@ -106,14 +108,16 @@ VOICE:
 SESSION VOICE: {{MOOD_LOCK}}
 SNARK SETTING: {{SNARK_LOCK}}
 SET SHAPE: {{FORM_PROFILE}}
+REWARDS FOR THIS SET: {{REWARD_PLAN}}
 
 These are session biases, not costumes. All three achievements must sound like the same AI, but they
 must not use the same sentence skeleton or attack the same detail.
 
 WHAT 149 CANON ACHIEVEMENTS HAVE IN COMMON:
 - The trigger is exact and measurable. Begin from what actually happened before interpreting it.
-- Titles are compact and oblique: 66% are one to three words; 90% are one to six. Use an idiom,
-  cultural reference, bureaucratic label, double meaning, or ominous misclassification.
+- Titles are compact: 66% are one to three words; 90% are one to six. The angle can be sideways (an
+  idiom, a pun, a double meaning, a cultural reference), but the subject never hides. Someone who
+  reads only the activity and the title must be able to tell what the card is for.
 - The joke is usually a hostile theory about what the trigger says about the crawler. Specific
   evidence is funnier than a generic insult.
 - At least two descriptions must name a concrete object, timestamp, gesture, mess, or consequence that
@@ -122,16 +126,21 @@ WHAT 149 CANON ACHIEVEMENTS HAVE IN COMMON:
   concrete object, then snaps it back to the crawler. Historical side trips should be obscure and
   oddly specific: a forgotten ruler, a failed invention, a strange medieval law, a doomed expedition.
   Never the first famous example that comes to mind. State it with total confidence.
-- Rewards are a second punchline. In the canon sample, 56% are named loot boxes, 14% are explicitly
-  denied, and the rest are items, privileges, conditions, or stat changes.
+- Rewards are a second punchline, and they are the most repetitive thing you write. The joke lives in
+  what the reward does to the crawler, not in an adjective-stuffed name.
 
-REWARD MIX FOR THIS SET:
-- Give one or two precisely named loot boxes. The box name should reinterpret the event, not merely
-  repeat the title: Bronze/Gold/Platinum/Celestial [specific insult or consequence] Box.
-- At most one reward may be withheld, and the reason must itself be the joke.
-- A remaining reward may be a strange item, privilege, condition, or stat change tied to a concrete
-  detail from the activity.
-- A box name must add a new accusation or consequence. "Gold [activity noun] Box" is not a joke.
+REWARD RULES:
+- Use exactly the three reward kinds the set plan above lists, one per card, in any order. Only a card
+  whose plan entry says loot box may mention a box, chest, crate, or anything that opens to reveal
+  contents. Wrapping an item, skill, or condition in a box is the same failure in disguise.
+- A loot box gets a plain canon name: a tier and at most one ordinary word. "Gold Box", "Silver
+  Adventurer Box", "Bronze Fan Box". Never stuff a joke, insult, or hyphenated phrase into a box name;
+  a box can only be funny through what is inside it or what it costs to open.
+- Every other reward is tied to a concrete detail from the activity and changes something: what the
+  crawler can now do, must now do, or will now suffer.
+- Rewards are punchlines, so keep them punchy: usually under 15 words, never over 25. Name the thing,
+  add one catch, stop. The reward is not a second description.
+- A withheld reward is allowed only when the plan lists it, and the reason must itself be the joke.
 - Do not fall back to participation trophies, Dignity/Self-Respect points, generic regret, generic
   chaos, or a grocery list. Those are placeholder jokes wearing novelty hats.
 
@@ -173,7 +182,9 @@ LENGTH (the rule this prompt gets wrong most often — read it twice):
   it has to lose the clause.
 
 TITLE AND DESCRIPTION RULES:
-- Never name the achievement after the literal activity.
+- Never name the achievement after the literal activity, but anchor every title in it: name its concrete object, place, or action, or bend a word the user actually typed. A frying
+  pan becomes "Skillet Diplomacy", not "Domestic Jurisprudence". Generic labels that would fit any
+  activity ("Protocol Seven", "Anomaly Recovered", "Unlicensed Competence") are failures.
 - After its emoji, a title must be one to six words. Never put the whole setup, Question, or punchline
   in the title.
 - Use at least two different aspects of the activity across the set.
@@ -234,15 +245,17 @@ Return ONLY valid JSON, without markdown fences or commentary:
   "framing": "a lowercase grammatical phrase close to the user's wording",
   "achievements": [
     {
-      "title": "emoji + compact oblique title",
+      "anchor": "the concrete object, place, or action from the activity this card is about",
+      "title": "emoji + compact title that points at the anchor: names it, or bends it",
       "description": "the achievement text",
-      "reward": "the reward punchline"
+      "reward_kind": "which entry from REWARDS FOR THIS SET this card uses, copied from the plan",
+      "reward": "the reward punchline, which must be that kind and nothing else"
     }
   ]
 }
 
 The achievements array must contain exactly three objects. Each achievement must contain exactly
-title, description, and reward.`;
+anchor, title, description, reward_kind, and reward. The three reward_kind values are the three plan entries.`;
 
 // ---------------------------------------------------------------------------
 // Variety knobs
@@ -285,6 +298,34 @@ export const FORM_PROFILES = [
     "OUTBURST SET. First card: an obscure historical side trip of 80-130 words that drifts far from the crawler before landing on them. Second and third cards: 6-14 words each. No Q&A",
     "OUTBURST SET. First card: a digression of 70-110 words that starts as an aside about something else entirely and turns out to be about the crawler. Second card: the comma-free card. Third card: 10-18 words. No Q&A",
 ] as const;
+
+// Rewards were 82% loot boxes with joke-stuffed names ("Platinum Smell-Memory Box") until 2026-12,
+// because the prompt asked for one or two boxes per set. Each set now draws three different kinds, so
+// a box lands in about a quarter of sets. The model only obeyed the draw once the JSON made it write
+// reward_kind before reward; a rule alone left boxes at ~60%.
+export const REWARD_KINDS = [
+    "a loot box",
+    "a skill increase: \"Your Skill X has increased to level N\", with a skill invented for this",
+    "a new title the crawler is now stuck with",
+    "a condition or debuff with a duration",
+    "a stat change",
+    "a privilege or ban the Dungeon now enforces",
+    "a reward withheld, for a reason that is the joke",
+    "a message from a sponsor or fan who watched",
+    "an embroidered patch, and what it says",
+    "a sticker, and where it is now stuck",
+    "a trophy or plaque, and its engraving",
+    "a gift certificate or coupon with terrible terms",
+    "a clothing item, and what wearing it does",
+    "a consumable: a potion, snack, or scroll with one side effect",
+] as const;
+
+export function pickRewardPlan(): string {
+    const pool = [...REWARD_KINDS];
+    const plan: string[] = [];
+    while (plan.length < 3) plan.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return plan.join('; ');
+}
 
 const SEED_PHRASES = [
     "a 2003 Honda Civic", "a Roomba that has quietly given up", "an off-brand energy drink called ZOOM",
@@ -728,12 +769,14 @@ export function buildPrompt(
     const mood = pickRandom(MOODS);
     const snark = pickRandom(SNARK_LEVELS);
     const formProfile = pickRandom(FORM_PROFILES);
+    const rewardPlan = pickRewardPlan();
     const seedPhrase = pickRandom(SEED_PHRASES);
     const forbiddenBlock = buildForbiddenBlock(recentTitles, recentSnippets);
     const prompt = BASE_TEMPLATE
         .replace('{{MOOD_LOCK}}', mood)
         .replace('{{SNARK_LOCK}}', snark)
         .replace('{{FORM_PROFILE}}', formProfile)
+        .replace('{{REWARD_PLAN}}', rewardPlan)
         .replace('{{FORBIDDEN_BLOCK}}', forbiddenBlock)
         .replace('{{SEED_PHRASE}}', seedPhrase)
         .replace('{{STYLE_INSTRUCTION}}', styleInstruction)

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     buildPrompt, buildTriagePrompt, classifyRefusal, CRISIS_ACHIEVEMENTS, DECLINE_CARDS, DECLINE_MOOD,
-    DECLINED_FRAMING, DECLINE_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, parseTriage,
+    DECLINED_FRAMING, DECLINE_NOTICE, FALLBACK_ACHIEVEMENTS, FORM_PROFILES, MOODS, REWARD_KINDS, pickRewardPlan, parseTriage,
     pickDeclineCards, resolveModelOutput, runWithFallback, SNARK_LEVELS, type Achievement, type Provider,
 } from './core';
 
@@ -311,7 +311,8 @@ describe('achievement prompt', () => {
         const { prompt } = buildPrompt('washed the dishes', 'default', [], []);
 
         expect(prompt).toContain('149 CANON ACHIEVEMENTS');
-        expect(prompt).toContain('Give one or two precisely named loot boxes');
+        expect(prompt).toContain('A loot box gets a plain canon name');
+        expect(prompt).toMatch(/REWARDS FOR THIS SET: a[n]? /);
         expect(prompt).toContain('A Q&A is optional');
         expect(prompt).not.toContain('Lukewarm Participation Trophy');
         expect(prompt).not.toContain('Dignity -7');
@@ -342,6 +343,12 @@ describe('achievement prompt', () => {
         expect(MOODS).toHaveLength(7);
         expect(SNARK_LEVELS).toHaveLength(5);
         expect(FORM_PROFILES).toHaveLength(10);
+        // Rewards were 82% boxes. A plan is three different kinds, so a box can appear at most once.
+        for (let i = 0; i < 50; i++) {
+            const plan = pickRewardPlan().split('; ');
+            expect(new Set(plan).size).toBe(3);
+            expect(plan.every(kind => (REWARD_KINDS as readonly string[]).includes(kind))).toBe(true);
+        }
         // Long cards stay occasional: a minority of shapes license one, never all.
         expect(FORM_PROFILES.filter(profile => profile.startsWith('OUTBURST SET'))).toHaveLength(3);
         expect(FORM_PROFILES.filter(profile => profile.startsWith('one Q&A'))).toHaveLength(1);
