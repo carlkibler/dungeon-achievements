@@ -38,6 +38,7 @@ const THRESHOLDS = {
     medianRewardWords: 15,  // rewards are punchlines, not second descriptions
     boxRewardRatio: 0.3,    // rewards that are loot boxes; was 82% before per-set reward plans
     anchoredTitleRatio: 0.35,// titles sharing a word with activity or description; abstract era 19%, anchored ~45%
+    stockTitleRatio: 0.1,   // "X Diplomacy / Hostage Negotiation / Protocol"; was 8/72 when it became a tic
     stockOpenerRatio: 0.1,  // share of cards opening "I watched/logged/…"; was 14% when it became a tic
     pithySetRatio: 0.5,     // share of sets with a comma-free description of <=15 words (seen 50-81%)
     malformedRatio: 0.1,    // share of responses that do not yield three usable achievements
@@ -103,6 +104,7 @@ const stockOpeners = cards.filter(a => /^I (watched|observed|logged|reviewed|not
 const rewardLengths = cards.map(a => words(a.reward || '')).sort((a, b) => a - b);
 const medianReward = rewardLengths[Math.floor(rewardLengths.length / 2)];
 const namedCrawler = cards.filter(a => /\bCarl\b|\bthe (man|woman) who\b/i.test(`${a.title} ${a.description} ${a.reward}`));
+const stockTitles = cards.filter(a => /\b(diplomacy|hostage|negotiations?|protocol|jurisprudence|tribunal)\b/i.test(a.title));
 const boxRewards = cards.filter(a => /\bBox\b/.test(a.reward));
 // A title is anchored when it names something from the activity or from its own card's description
 // ("Receipt Archaeology" on a taxes card about a shoebox of receipts). Abstract labels that fit any
@@ -135,6 +137,8 @@ const results = [
         stockOpeners.length / cards.length <= THRESHOLDS.stockOpenerRatio],
     ['median reward', medianReward, `<= ${THRESHOLDS.medianRewardWords} words`, medianReward <= THRESHOLDS.medianRewardWords],
     ['crawler named or gendered', namedCrawler.length, '0', namedCrawler.length === 0],
+    ['stock bureaucratic titles', `${stockTitles.length}/${cards.length}`, `<= ${Math.round(THRESHOLDS.stockTitleRatio * 100)}%`,
+        stockTitles.length / cards.length <= THRESHOLDS.stockTitleRatio],
     ['loot-box rewards', `${boxRewards.length}/${cards.length}`, `<= ${Math.round(THRESHOLDS.boxRewardRatio * 100)}%`,
         boxRewards.length / cards.length <= THRESHOLDS.boxRewardRatio],
     ['titles naming the activity', `${anchored.length}/${cards.length}`, `>= ${Math.round(THRESHOLDS.anchoredTitleRatio * 100)}%`,
@@ -149,6 +153,7 @@ for (const [label, value, want, ok] of results) {
     console.log(`  ${ok ? '✓' : '✗'} ${label.padEnd(24)} ${String(value).padEnd(10)} want ${want}`);
 }
 for (const leak of leaks) console.log(`      leaked title: ${leak.title}`);
+for (const card of namedCrawler) console.log(`      named/gendered: ${card.title} — ${card.description} | ${card.reward}`);
 
 const failed = results.filter(r => !r[3]);
 if (failed.length) {

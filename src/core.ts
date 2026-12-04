@@ -138,7 +138,7 @@ REWARD RULES:
   a box can only be funny through what is inside it or what it costs to open.
 - Every other reward is tied to a concrete detail from the activity and changes something: what the
   crawler can now do, must now do, or will now suffer.
-- Rewards are punchlines, so keep them punchy: usually under 15 words, never over 25. Name the thing,
+- Rewards are punchlines, so keep them punchy: usually under 12 words, never over 20. Name the thing,
   add one catch, stop. The reward is not a second description.
 - A withheld reward is allowed only when the plan lists it, and the reason must itself be the joke.
 - Do not fall back to participation trophies, Dignity/Self-Respect points, generic regret, generic
@@ -182,9 +182,13 @@ LENGTH (the rule this prompt gets wrong most often — read it twice):
   it has to lose the clause.
 
 TITLE AND DESCRIPTION RULES:
-- Never name the achievement after the literal activity, but anchor every title in it: name its concrete object, place, or action, or bend a word the user actually typed. A frying
-  pan becomes "Skillet Diplomacy", not "Domestic Jurisprudence". Generic labels that would fit any
-  activity ("Protocol Seven", "Anomaly Recovered", "Unlicensed Competence") are failures.
+- Never name the achievement after the literal activity, but anchor every title in it: name its concrete object, place, or action, or bend a word the user actually typed. A generic
+  label that would fit any activity is a failure.
+- A title is about the activity, never about the reward. The patch, coupon, or skill belongs in the
+  reward line only.
+- Titles in a set use three different shapes: a pun, a verdict, a fragment of the scene, a twisted
+  idiom. Never build a title as an object plus a bureaucratic noun such as diplomacy, negotiation,
+  hostage, protocol, or jurisprudence.
 - After its emoji, a title must be one to six words. Never put the whole setup, Question, or punchline
   in the title.
 - Use at least two different aspects of the activity across the set.
